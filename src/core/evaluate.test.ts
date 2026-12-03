@@ -82,7 +82,14 @@ describe('destinos', () => {
 describe('mensagens', () => {
   const vehicle: VehicleCosts = { fuelPrice: 6, kmPerLiter: 12, maintenancePerKm: 0.1 };
   const rules = fixtures.defaults.rules as Rules;
-  const base: Offer = { platform: 'uber', price: 20, pickupKm: 1, pickupMin: 3, tripKm: 8, tripMin: 17 };
+  const base: Offer = {
+    platform: 'uber',
+    price: 20,
+    pickupKm: 1,
+    pickupMin: 3,
+    tripKm: 8,
+    tripMin: 17,
+  };
 
   it('R$/km em pt-BR', () => {
     const r = evaluate({ ...base, price: 14, tripKm: 9 }, vehicle, rules);

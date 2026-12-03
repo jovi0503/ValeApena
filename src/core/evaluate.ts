@@ -14,11 +14,7 @@ export function costPerKm(v: VehicleCosts): number {
 
 /** Minúsculas e sem acento, para comparar destinos ("Pituba" casa com "PITUBA"). */
 export function normalizeText(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
 export function findAvoidedDestination(

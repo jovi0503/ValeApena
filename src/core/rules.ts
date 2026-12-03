@@ -6,7 +6,10 @@ export type RuleSetLike = { platform: Platform | null; isActive: boolean };
  * Regras usadas para uma oferta (RF14): o conjunto ativo específico da plataforma
  * tem prioridade; senão, o conjunto ativo que vale para as duas (platform = null).
  */
-export function pickRuleSet<T extends RuleSetLike>(ruleSets: T[], platform: Platform): T | undefined {
+export function pickRuleSet<T extends RuleSetLike>(
+  ruleSets: T[],
+  platform: Platform,
+): T | undefined {
   const active = ruleSets.filter((r) => r.isActive);
   return active.find((r) => r.platform === platform) ?? active.find((r) => r.platform === null);
 }
