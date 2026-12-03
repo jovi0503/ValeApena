@@ -12,15 +12,11 @@ type Props<T> = {
   options: SelectOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Título da lista de opções. */
   title: string;
-  /** 'box' = caixa de formulário; 'chip' = filtro compacto (destacado quando ≠ neutral). */
   variant?: 'box' | 'chip';
-  /** Valor considerado "sem filtro" no modo chip. */
   neutral?: T;
 };
 
-/** Seletor com lista em modal (dropdowns do design). */
 export function Select<T extends string | null>({
   options,
   value,

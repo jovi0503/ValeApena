@@ -25,7 +25,6 @@ const statusOptions = (['accepted', 'declined', 'expired'] as OfferStatus[]).map
   label: statusLabel[s],
 }));
 
-/** RF30–RF31 */
 export default function OfferDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [offer, setOffer] = useState<OfferRecord | null | undefined>(undefined);

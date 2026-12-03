@@ -11,11 +11,9 @@ type Props = TextInputProps & {
   label: string;
   error?: string;
   hint?: string;
-  /** Unidade mostrada à direita (ex.: "km", "R$/l"). */
   suffix?: string;
 };
 
-/** Campo empilhado (rótulo em cima). Usado em login, metas e textos longos. */
 export function TextField({ label, error, hint, suffix, style, ...rest }: Props) {
   return (
     <View style={styles.wrapper}>
@@ -44,7 +42,6 @@ type RowProps = TextInputProps & {
   suffix?: string;
 };
 
-/** Linha do design: ícone + rótulo à esquerda, valor numa caixa à direita. */
 export function FieldRow({ label, icon: Icon, error, suffix, style, ...rest }: RowProps) {
   return (
     <View>
@@ -72,7 +69,6 @@ export function FieldRow({ label, icon: Icon, error, suffix, style, ...rest }: R
   );
 }
 
-/** Mesma linha do FieldRow com um controle qualquer à direita (ex.: Select). */
 export function RowShell({
   label,
   icon: Icon,
@@ -112,11 +108,9 @@ function FieldMessage({ error, hint }: { error?: string; hint?: string }) {
 type Bind<T extends FieldValues> = {
   control: Control<T>;
   name: Path<T>;
-  /** Teclado numérico com vírgula. */
   numeric?: boolean;
 };
 
-/** TextField ligado ao React Hook Form (valores sempre como string). */
 export function FormTextField<T extends FieldValues>({
   control,
   name,
@@ -136,7 +130,6 @@ export function FormTextField<T extends FieldValues>({
   );
 }
 
-/** FieldRow ligado ao React Hook Form. */
 export function FormFieldRow<T extends FieldValues>({
   control,
   name,

@@ -11,7 +11,6 @@ import { colors, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { ColorTag, PlatformBadge, StatusPill } from './badges';
 
-/** "Hoje, 12:14" / "Ontem, 09:21" / "28/11, 18:40". */
 export function formatDateTime(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');

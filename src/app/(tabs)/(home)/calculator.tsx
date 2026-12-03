@@ -41,7 +41,6 @@ const platformOptions = (['uber', '99'] as Platform[]).map((p) => ({
 
 type Result = { offer: Offer; evaluation: Evaluation; vehicleId: string; ruleSetName: string };
 
-/** RF15–RF17 */
 export default function CalculatorScreen() {
   const vehicles = useConfigStore((s) => s.vehicles);
   const ruleSets = useConfigStore((s) => s.ruleSets);

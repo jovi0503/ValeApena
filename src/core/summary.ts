@@ -22,11 +22,9 @@ export type Summary = {
   minutes: number;
   perKm: number;
   perHour: number;
-  /** RF36: soma das ofertas verdes não aceitas. */
   leftOnTable: number;
 };
 
-/** Só corridas aceitas entram no ganho; o valor final recebido tem prioridade sobre o ofertado. */
 export function summarize(offers: SummarizableOffer[]): Summary {
   let accepted = 0;
   let gross = 0;
@@ -62,7 +60,6 @@ export function summarize(offers: SummarizableOffer[]): Summary {
   };
 }
 
-/** Início do dia local em ISO (para filtrar "hoje"). */
 export function startOfDayIso(date = new Date()): string {
   const d = new Date(date);
   d.setHours(0, 0, 0, 0);
@@ -71,7 +68,6 @@ export function startOfDayIso(date = new Date()): string {
 
 export type Period = 'today' | '7d' | '30d' | 'all';
 
-/** Início do período (dias corridos contando hoje); undefined = sem limite. */
 export function periodStartIso(period: Period, now = new Date()): string | undefined {
   if (period === 'all') return undefined;
   const days = period === 'today' ? 0 : period === '7d' ? 6 : 29;

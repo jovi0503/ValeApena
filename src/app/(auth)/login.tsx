@@ -10,7 +10,6 @@ import { colors, spacing } from '@/theme';
 
 type Mode = 'signIn' | 'signUp';
 
-/** RF01 (e-mail/senha; Google entra depois). */
 export default function LoginScreen() {
   const { signIn, signUp, resetPassword } = useAuthStore();
   const [mode, setMode] = useState<Mode>('signIn');

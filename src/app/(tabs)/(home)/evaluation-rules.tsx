@@ -9,7 +9,6 @@ import { platformLabel } from '@/i18n/labels';
 import { useConfigStore } from '@/stores/config';
 import { colors, spacing } from '@/theme';
 
-/** M3 — perfis de regras (RF14) e edição com sliders. */
 export default function EvaluationRulesScreen() {
   const { ruleSets, saveRuleSet, setActiveRuleSet } = useConfigStore();
   const [selectedId, setSelectedId] = useState<string | undefined>(

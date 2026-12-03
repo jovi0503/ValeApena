@@ -1,9 +1,5 @@
--- ValeApena — esquema inicial
--- Todas as tabelas do usuário têm RLS com user_id = auth.uid().
-
 create extension if not exists "pgcrypto";
 
--- updated_at automático ------------------------------------------------------
 create or replace function public.set_updated_at()
 returns trigger language plpgsql as $$
 begin
@@ -12,7 +8,6 @@ begin
 end;
 $$;
 
--- profiles --------------------------------------------------------------------
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   name text,
@@ -27,7 +22,6 @@ create table public.profiles (
 create trigger profiles_updated_at before update on public.profiles
   for each row execute function public.set_updated_at();
 
--- Cria o perfil junto com o usuário.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -40,7 +34,6 @@ $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- vehicles --------------------------------------------------------------------
 create table public.vehicles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -52,7 +45,6 @@ create table public.vehicles (
   maintenance_per_km numeric(6, 3) not null default 0,
   depreciation_per_km numeric(6, 3) not null default 0,
   rental_per_km numeric(6, 3) not null default 0,
-  -- Entrada do RF05 (rental_per_km = rental_daily / avg_km_per_day), guardada para edição.
   rental_daily numeric(8, 2),
   avg_km_per_day numeric(6, 1),
   is_active boolean not null default false,
@@ -61,7 +53,6 @@ create table public.vehicles (
   deleted_at timestamptz
 );
 
--- Apenas um veículo ativo por usuário.
 create unique index vehicles_one_active on public.vehicles (user_id)
   where is_active and deleted_at is null;
 create index vehicles_user on public.vehicles (user_id, updated_at);
@@ -69,12 +60,11 @@ create index vehicles_user on public.vehicles (user_id, updated_at);
 create trigger vehicles_updated_at before update on public.vehicles
   for each row execute function public.set_updated_at();
 
--- rule_sets -------------------------------------------------------------------
 create table public.rule_sets (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null,
-  platform text check (platform in ('uber', '99')), -- null = vale para as duas
+  platform text check (platform in ('uber', '99')),
   min_per_km numeric(6, 2) not null default 0,
   min_per_hour numeric(8, 2) not null default 0,
   min_profit numeric(8, 2) not null default 0,
@@ -90,7 +80,6 @@ create table public.rule_sets (
   deleted_at timestamptz
 );
 
--- Um conjunto ativo por escopo de plataforma (uber / 99 / ambas).
 create unique index rule_sets_one_active on public.rule_sets (user_id, coalesce(platform, 'all'))
   where is_active and deleted_at is null;
 create index rule_sets_user on public.rule_sets (user_id, updated_at);
@@ -98,9 +87,8 @@ create index rule_sets_user on public.rule_sets (user_id, updated_at);
 create trigger rule_sets_updated_at before update on public.rule_sets
   for each row execute function public.set_updated_at();
 
--- offers ----------------------------------------------------------------------
 create table public.offers (
-  id uuid primary key, -- gerado no app (sync offline)
+  id uuid primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
   platform text not null check (platform in ('uber', '99')),
   source text not null check (source in ('auto', 'manual')),
@@ -133,8 +121,6 @@ create index offers_user_updated on public.offers (user_id, updated_at);
 create trigger offers_updated_at before update on public.offers
   for each row execute function public.set_updated_at();
 
--- subscriptions (fase 2) ------------------------------------------------------
--- Escrita só pela Edge Function do webhook (service role); o app apenas lê.
 create table public.subscriptions (
   user_id uuid primary key references auth.users (id) on delete cascade,
   plan text not null default 'free' check (plan in ('free', 'pro')),
@@ -147,7 +133,6 @@ create table public.subscriptions (
 create trigger subscriptions_updated_at before update on public.subscriptions
   for each row execute function public.set_updated_at();
 
--- app_config (leitura pública) ------------------------------------------------
 create table public.app_config (
   key text primary key,
   value jsonb not null,
@@ -157,7 +142,6 @@ create table public.app_config (
 create trigger app_config_updated_at before update on public.app_config
   for each row execute function public.set_updated_at();
 
--- RLS -------------------------------------------------------------------------
 alter table public.profiles enable row level security;
 alter table public.vehicles enable row level security;
 alter table public.rule_sets enable row level security;

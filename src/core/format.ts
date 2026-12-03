@@ -1,11 +1,7 @@
-// Formatação pt-BR sem depender de Intl, para dar o mesmo resultado em qualquer engine
-// (e ser fácil de replicar no Kotlin).
-
 function groupThousands(intPart: string): string {
   return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
-/** Número com vírgula decimal. `trim` remove zeros à direita ("3,0" → "3"). */
 export function formatNumber(value: number, decimals = 2, trim = false): string {
   if (!Number.isFinite(value)) return '—';
   const fixed = Math.abs(value).toFixed(decimals);
@@ -37,10 +33,6 @@ export function formatPercent(ratio: number): string {
   return `${formatNumber(ratio * 100, 0)}%`;
 }
 
-/**
- * Converte texto digitado em pt-BR para número: "12,50", "1.234,5", "R$ 7", "8.3".
- * Retorna NaN se não houver número válido.
- */
 export function parseDecimal(input: string): number {
   let s = input.replace(/[R$\s]/g, '');
   if (s === '') return NaN;

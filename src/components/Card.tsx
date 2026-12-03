@@ -4,16 +4,10 @@ import { StyleSheet, View, type ViewProps } from 'react-native';
 import { colors, glass, glow, radius, spacing } from '@/theme';
 
 type Props = ViewProps & {
-  /** Borda verde com brilho (cards de destaque do design). */
   highlight?: boolean;
-  /** Cor da borda (ex.: cor do semáforo). Sobrepõe `highlight`. */
   accent?: string;
 };
 
-/**
- * Card de vidro "desenhado": fundo fosco translúcido, reflexo no topo e borda clara.
- * Sem desfoque nativo de propósito (custo); o fundo do app já é suave.
- */
 export function Card({ style, highlight, accent, children, ...rest }: Props) {
   return (
     <View

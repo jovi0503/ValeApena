@@ -12,17 +12,12 @@ import { Logo } from './Logo';
 
 export type BlurTarget = RefObject<ComponentRef<typeof View> | null>;
 
-/** Quais barras de vidro aparecem na rota atual. */
 function useChromeVisibility() {
   const segments = useSegments() as string[];
   const group = segments[0];
   return { header: group !== '(auth)', tabBar: group === '(tabs)', tab: segments[1] };
 }
 
-/**
- * Espaço que o conteúdo precisa reservar em cima e embaixo: as barras ficam por cima
- * (para o conteúdo rolar por baixo do vidro).
- */
 export function useChromeInsets() {
   const insets = useSafeAreaInsets();
   const { header, tabBar } = useChromeVisibility();
@@ -32,7 +27,6 @@ export function useChromeInsets() {
   };
 }
 
-/** Vidro com desfoque nativo (Android 12+); em versões antigas fica só o véu translúcido. */
 function GlassBar({
   target,
   edge,
@@ -82,7 +76,6 @@ const TABS: { key: string; label: string; icon: LucideIcon; href: Href }[] = [
   { key: 'settings', label: 'Configurações', icon: Settings, href: '/settings' },
 ];
 
-/** Barra de abas de vidro (substitui a do navegador, que fica oculta). */
 export function GlassTabBar({ target }: { target: BlurTarget }) {
   const insets = useSafeAreaInsets();
   const { tabBar, tab } = useChromeVisibility();

@@ -45,7 +45,6 @@ const platformOptions = [
   { value: '99', label: 'Só 99' },
 ] as const;
 
-/** RF09–RF14 — layout "Regras de avaliação" (página 5 do design). */
 export function RulesFormView({ initial, submitLabel, onSubmit }: Props) {
   const { control, handleSubmit } = useForm<RulesForm>({
     defaultValues: initial,

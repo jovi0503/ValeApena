@@ -1,10 +1,8 @@
 import Storage from 'expo-sqlite/kv-store';
 import { create } from 'zustand';
 
-/** Preferências do motorista guardadas no aparelho (espelham profiles.daily_goal / name no sync). */
 type PreferencesState = {
   loaded: boolean;
-  /** RF33: meta diária de lucro líquido; 0 = sem meta. */
   dailyGoal: number;
   displayName: string;
   load: () => Promise<void>;

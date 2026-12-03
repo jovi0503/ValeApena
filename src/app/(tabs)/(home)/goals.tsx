@@ -12,7 +12,6 @@ import { colors, spacing } from '@/theme';
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
-/** RF33 — meta diária de lucro líquido. */
 export default function GoalsScreen() {
   const { dailyGoal, setDailyGoal } = usePreferencesStore();
   const [input, setInput] = useState(dailyGoal > 0 ? formatNumber(dailyGoal) : '');
@@ -22,7 +21,6 @@ export default function GoalsScreen() {
   const filters = useMemo(() => ({ from: periodStartIso('7d') }), []);
   const { offers } = useOffers(filters);
 
-  // Últimos 7 dias, do mais antigo para hoje.
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));

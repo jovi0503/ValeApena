@@ -20,7 +20,6 @@ export async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
   }
 }
 
-/** Banco único do app, aberto e migrado na primeira chamada. */
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
   dbPromise ??= (async () => {
     const db = await SQLite.openDatabaseAsync(DATABASE_NAME);

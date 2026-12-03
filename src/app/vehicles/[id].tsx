@@ -5,7 +5,6 @@ import { AppText, Button, Screen, ScreenTitle, VehicleFormView } from '@/compone
 import { vehicleFormDefaults, vehicleToForm } from '@/forms/schemas';
 import { useConfigStore } from '@/stores/config';
 
-/** Cria (id = "new") ou edita um veículo. */
 export default function VehicleEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { vehicles, saveVehicle, deleteVehicle } = useConfigStore();

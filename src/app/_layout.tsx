@@ -22,7 +22,6 @@ import { colors, spacing } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
-// Navegação transparente: o AppBackground aparece atrás de todas as telas.
 const navigationTheme: Theme = {
   ...DarkTheme,
   colors: {
@@ -35,7 +34,6 @@ const navigationTheme: Theme = {
   },
 };
 
-// Fade: com telas transparentes, o deslize lateral mostraria as duas sobrepostas.
 const stackOptions = {
   headerShown: false,
   animation: 'fade',
@@ -62,7 +60,6 @@ export default function RootLayout() {
     Promise.all([init(), load(), loadPreferences()]).catch((e: unknown) => setError(String(e)));
   }, [init, load, loadPreferences, attempt]);
 
-  // Sem a fonte o app segue com a do sistema; não trava o motorista.
   const ready = initialized && loaded && preferencesLoaded && (fontsLoaded || fontError !== null);
 
   useEffect(() => {
@@ -89,8 +86,6 @@ export default function RootLayout() {
   const signedIn = localMode || session !== null;
   const configured = vehicles.some((v) => v.isActive) && ruleSets.some((r) => r.isActive);
 
-  // Tudo dentro do BlurTargetView é o que o vidro das barras desfoca. As barras ficam
-  // fora dele (o desfoque não pode conter a si mesmo) e por cima do conteúdo.
   return (
     <SafeAreaProvider>
       <ThemeProvider value={navigationTheme}>

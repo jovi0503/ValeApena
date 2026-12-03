@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, radius } from '@/theme';
 
-/** Ícone verde num quadrado escuro arredondado (padrão dos atalhos e títulos). */
 export function IconBadge({
   icon: Icon,
   size = 40,

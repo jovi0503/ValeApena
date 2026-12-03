@@ -44,7 +44,6 @@ const fuelOptions = (['gasoline', 'ethanol', 'cng', 'electric'] as FuelType[]).m
   label: fuelTypeLabel[v],
 }));
 
-/** RF04–RF06 — layout "Veículos e custos" (página 5 do design). */
 export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
   const { control, handleSubmit } = useForm<VehicleForm>({
     defaultValues: initial,
@@ -55,7 +54,6 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
   const values = useWatch({ control });
   const unit = fuelUnit[(values.fuelType ?? 'gasoline') as FuelType];
 
-  // Prévia do custo/km com o que já foi digitado (RF06).
   const parsed = vehicleSchema.safeParse(values);
   const preview = parsed.success
     ? costPerKm(toVehicleCosts(formToVehicleInput(parsed.data)))

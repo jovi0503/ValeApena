@@ -8,7 +8,6 @@ import { toVehicleCosts } from '@/db/models';
 import * as ruleRepo from '@/db/ruleSets';
 import * as vehicleRepo from '@/db/vehicles';
 
-/** Veículos e regras do motorista (M2 e M3). Cada ação grava no SQLite e recarrega. */
 type ConfigState = {
   loaded: boolean;
   vehicles: Vehicle[];
@@ -62,7 +61,6 @@ export type EvaluationContext =
   | { ok: true; evaluation: Evaluation; vehicle: Vehicle; ruleSet: RuleSet }
   | { ok: false; missing: 'vehicle' | 'rules' };
 
-/** Avalia uma oferta com o veículo ativo e as regras ativas da plataforma. */
 export function evaluateWithActiveConfig(
   offer: Offer,
   state: Pick<ConfigState, 'vehicles' | 'ruleSets'>,

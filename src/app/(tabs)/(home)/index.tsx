@@ -53,7 +53,6 @@ export default function HomeScreen() {
   );
   const name = (displayName || accountName || '').split(' ')[0];
 
-  // Hoje + 7 dias anteriores (base da comparação "vs. média da semana").
   const { todayStart, filters } = useMemo(() => {
     const start = startOfDayIso();
     const from = new Date(start);
@@ -144,7 +143,6 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* RF28 — o liga/desliga real chega com o módulo nativo (fase 2). */}
       <Card highlight style={styles.realtime}>
         <View style={styles.play}>
           <Play size={20} color={colors.onPrimary} fill={colors.onPrimary} />

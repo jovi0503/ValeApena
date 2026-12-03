@@ -12,7 +12,6 @@ import {
   type AnalyticsOffer,
 } from './analytics';
 
-// Lucro de cada corrida base: 20 - 10 km * 0,6 = 14; 30 min.
 const at = (y: number, m: number, d: number, h: number, min = 0) =>
   new Date(y, m, d, h, min).toISOString();
 
@@ -50,7 +49,7 @@ describe('averageDailyNet', () => {
       offer({ detectedAt: at(2026, 11, 2, 10) }),
       offer({ detectedAt: at(2026, 11, 2, 11), status: 'expired' }),
     ]);
-    expect(avg).toBeCloseTo(21); // (28 + 14) / 2
+    expect(avg).toBeCloseTo(21);
   });
 
   it('sem corridas → undefined', () => {
@@ -104,7 +103,7 @@ describe('hourSlots', () => {
 
   it('lucro por hora total e por plataforma', () => {
     const evening = slots[1]!;
-    expect(evening.net).toBeCloseTo(34); // 14 + 20
+    expect(evening.net).toBeCloseTo(34);
     expect(evening.profitPerHour).toBeCloseTo(34);
     expect(evening.byPlatform.uber.profitPerHour).toBeCloseTo(28);
     expect(evening.byPlatform['99'].profitPerHour).toBeCloseTo(40);
@@ -132,8 +131,8 @@ describe('weeklyEvolution', () => {
   it('compara últimos 7 dias com os 7 anteriores', () => {
     const evo = weeklyEvolution(
       [
-        offer({ detectedAt: at(2026, 11, 14, 10), finalPrice: 22.8 }), // 16,8
-        offer({ detectedAt: at(2026, 11, 5, 10) }), // 14
+        offer({ detectedAt: at(2026, 11, 14, 10), finalPrice: 22.8 }),
+        offer({ detectedAt: at(2026, 11, 5, 10) }),
       ],
       now,
     );

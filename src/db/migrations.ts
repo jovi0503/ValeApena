@@ -1,6 +1,3 @@
-// Migrations do SQLite local. Cada item roda uma vez, em ordem; o índice + 1 vira o PRAGMA user_version.
-// Nunca editar uma migration já publicada — adicionar uma nova no fim.
-// Espelha vehicles, rule_sets e offers do Supabase, com a coluna `synced` para o sync offline.
 export const MIGRATIONS: string[] = [
   `
   CREATE TABLE vehicles (

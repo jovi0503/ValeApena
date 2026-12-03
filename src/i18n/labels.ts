@@ -1,4 +1,3 @@
-// Rótulos de domínio em pt-BR, centralizados para i18n futuro (RNF07).
 import type {
   Color,
   FuelType,
@@ -19,7 +18,6 @@ export const fuelTypeLabel: Record<FuelType, string> = {
   electric: 'Elétrico',
 };
 
-/** Unidade do consumo e do preço por tipo de combustível. */
 export const fuelUnit: Record<FuelType, { consumption: string; price: string }> = {
   gasoline: { consumption: 'km/l', price: 'R$/l' },
   ethanol: { consumption: 'km/l', price: 'R$/l' },
@@ -27,14 +25,12 @@ export const fuelUnit: Record<FuelType, { consumption: string; price: string }> 
   electric: { consumption: 'km/kWh', price: 'R$/kWh' },
 };
 
-/** Veredito do semáforo (selo grande). */
 export const colorLabel: Record<Color, string> = {
   green: 'VALE A PENA',
   yellow: 'TALVEZ',
   red: 'NÃO VALE',
 };
 
-/** Tag curta da cor (histórico e filtros). */
 export const colorTagLabel: Record<Color, string> = {
   green: 'Verde',
   yellow: 'Amarela',
@@ -47,7 +43,6 @@ export const colorFilterLabel: Record<Color, string> = {
   red: 'Vermelhas',
 };
 
-/** Linha de apoio do veredito quando não há motivo específico. */
 export const colorHint: Record<Color, string> = {
   green: 'Dentro das suas regras',
   yellow: 'Próxima do seu limite',

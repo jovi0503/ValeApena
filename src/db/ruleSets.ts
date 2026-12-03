@@ -45,10 +45,6 @@ export async function listRuleSets(): Promise<RuleSet[]> {
   return rows.map(fromRow);
 }
 
-/**
- * Insere (sem id) ou atualiza. Um conjunto novo fica ativo se ainda não houver
- * outro ativo para a mesma plataforma.
- */
 export async function saveRuleSet(input: RuleSetInput, id?: string): Promise<string> {
   const db = await getDb();
   const now = nowIso();
@@ -74,7 +70,6 @@ export async function saveRuleSet(input: RuleSetInput, id?: string): Promise<str
        WHERE id = ?`,
       [...values, id],
     );
-    // Mudar a plataforma pode gerar dois ativos no mesmo escopo; reativar resolve.
     const row = await db.getFirstAsync<{ is_active: number }>(
       'SELECT is_active FROM rule_sets WHERE id = ?',
       [id],
@@ -98,7 +93,6 @@ export async function saveRuleSet(input: RuleSetInput, id?: string): Promise<str
   return newId;
 }
 
-/** Ativa o conjunto e desativa os outros do mesmo escopo de plataforma (RF14). */
 export async function setActiveRuleSet(id: string): Promise<void> {
   const db = await getDb();
   const now = nowIso();

@@ -98,14 +98,13 @@ export async function insertOffer(o: NewOffer): Promise<string> {
 }
 
 export type OfferFilters = {
-  from?: string; // ISO, inclusivo
-  to?: string; // ISO, exclusivo
+  from?: string;
+  to?: string;
   platform?: Platform;
   color?: Color;
   status?: OfferStatus;
 };
 
-/** RF29 */
 export async function listOffers(filters: OfferFilters = {}, limit = 200): Promise<OfferRecord[]> {
   const db = await getDb();
   const where = ['deleted_at IS NULL'];
@@ -143,7 +142,6 @@ export async function getOffer(id: string): Promise<OfferRecord | undefined> {
   return row ? fromRow(row) : undefined;
 }
 
-/** RF31 e troca manual de status. */
 export async function updateOffer(
   id: string,
   patch: { status?: OfferStatus; finalPrice?: number | null },

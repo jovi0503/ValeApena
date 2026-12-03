@@ -1,5 +1,3 @@
-// Schemas dos formulários. Os campos numéricos ficam como string no formulário (aceitam
-// "12,50") e são convertidos com parseDecimal no envio.
 import { z } from 'zod';
 
 import { formatNumber, parseDecimal } from '@/core/format';
@@ -45,8 +43,6 @@ const toOptionalNum = (s: string): number | undefined =>
   s.trim() === '' ? undefined : parseDecimal(s);
 const show = (n: number | null | undefined, decimals = 2): string =>
   n == null ? '' : formatNumber(n, decimals, true).replace(/\./g, '');
-
-// Veículo (M2) -------------------------------------------------------------------
 
 export const vehicleSchema = z
   .object({
@@ -117,8 +113,6 @@ export function formToVehicleInput(f: VehicleForm): VehicleInput {
   };
 }
 
-// Regras (M3) --------------------------------------------------------------------
-
 export const PLATFORM_ALL = 'all' as const;
 
 export const rulesSchema = z.object({
@@ -131,7 +125,6 @@ export const rulesSchema = z.object({
   maxPickupMin: num({ min: 0, max: 120, integer: true }),
   minRating: optionalNum({ min: 1, max: 5 }),
   yellowTolerancePct: num({ min: 0, max: 50 }),
-  /** Um termo por linha ou separados por vírgula. */
   avoidDestinations: z.string(),
 });
 
@@ -180,8 +173,6 @@ export function formToRuleSetInput(f: RulesForm): RuleSetInput {
   };
 }
 
-// Calculadora (M4) ---------------------------------------------------------------
-
 export const offerSchema = z.object({
   platform: z.enum(['uber', '99']),
   price: num({ gt: 0, max: 10000 }),
@@ -219,8 +210,6 @@ export function formToOffer(f: OfferForm): Offer {
     destinationText: dest === '' ? undefined : dest,
   };
 }
-
-// Login ----------------------------------------------------------------------------
 
 export const loginSchema = z.object({
   name: z.string().trim(),

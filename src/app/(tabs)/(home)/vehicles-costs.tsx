@@ -12,7 +12,6 @@ import { vehicleTypeLabel } from '@/i18n/labels';
 import { selectActiveVehicle, useConfigStore } from '@/stores/config';
 import { colors, radius, spacing } from '@/theme';
 
-/** M2 — edita o veículo ativo; troca/adiciona pela lista expansível. */
 export default function VehiclesCostsScreen() {
   const vehicles = useConfigStore((s) => s.vehicles);
   const active = useConfigStore(selectActiveVehicle);
@@ -87,7 +86,6 @@ export default function VehiclesCostsScreen() {
 
       {active ? (
         <VehicleFormView
-          // Remonta o formulário ao trocar de veículo ou salvar.
           key={`${active.id}-${active.updatedAt}`}
           initial={vehicleToForm(active)}
           submitLabel={saved ? 'Salvo ✓' : 'Salvar alterações'}

@@ -12,10 +12,6 @@ import { Card } from './Card';
 
 const reasonIcon: Record<Color, LucideIcon> = { green: Info, yellow: TriangleAlert, red: Ban };
 
-/**
- * Resultado da avaliação (RF16 / RF26): métricas, veredito e motivo principal.
- * Mesmo conteúdo do overlay da fase 2.
- */
 export function EvaluationCard({
   evaluation,
   title = 'Resultado da avaliação',

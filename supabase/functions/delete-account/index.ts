@@ -1,5 +1,3 @@
-// RF03 — exclui a conta e todos os dados do usuário autenticado.
-// As tabelas têm "on delete cascade" para auth.users, então apagar o usuário apaga o resto.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 Deno.serve(async (req) => {

@@ -6,7 +6,6 @@ import { isSupabaseConfigured, supabase } from '@/services/supabase';
 type AuthState = {
   initialized: boolean;
   session: Session | null;
-  /** true quando o Supabase não está configurado: o app funciona só com dados locais. */
   localMode: boolean;
   init: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<string | null>;
@@ -16,7 +15,6 @@ type AuthState = {
   deleteAccount: () => Promise<string | null>;
 };
 
-// Mensagens do Supabase em português para os casos mais comuns.
 function translateError(message: string): string {
   if (/invalid login credentials/i.test(message)) return 'E-mail ou senha incorretos.';
   if (/already registered/i.test(message)) return 'Este e-mail já tem cadastro.';
@@ -64,8 +62,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     await supabase?.auth.signOut();
   },
 
-  // RF03: apaga a conta no servidor (Edge Function delete-account) e encerra a sessão.
-  // Os dados locais são apagados pela tela de configurações.
   deleteAccount: async () => {
     if (!supabase) return 'Supabase não configurado.';
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });

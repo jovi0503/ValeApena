@@ -12,11 +12,9 @@ type Props = {
   subtitle?: string;
   icon?: LucideIcon;
   back?: boolean;
-  /** Elemento à direita (ex.: seletor de período). */
   right?: ReactNode;
 };
 
-/** Título de tela do design: ícone verde (ou voltar) + título + subtítulo. */
 export function ScreenTitle({ title, subtitle, icon: Icon, back, right }: Props) {
   return (
     <View style={styles.row}>

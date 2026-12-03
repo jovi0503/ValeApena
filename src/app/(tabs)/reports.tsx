@@ -55,15 +55,12 @@ const periodOptions: { value: Period; label: string }[] = [
 const DAY = 24 * 60 * 60 * 1000;
 const PERIOD_DAYS: Record<Exclude<Period, 'all'>, number> = { today: 1, '7d': 7, '30d': 30 };
 
-/** Uber em verde-escuro e 99 em verde-cana, como no design (validado para daltonismo). */
 const platformColor: Record<Platform, string> = { uber: '#3E9B3E', '99': colors.primary };
 
-/** RF34–RF37 + metas e insights do design. */
 export default function ReportsScreen() {
   const [period, setPeriod] = useState<Period>('today');
   const dailyGoal = usePreferencesStore((s) => s.dailyGoal);
 
-  // Carrega o período + a base de comparação (e no mínimo 14 dias para a evolução semanal).
   const { periodStart, filters } = useMemo(() => {
     const start = periodStartIso(period);
     if (period === 'all') return { periodStart: undefined, filters: {} };

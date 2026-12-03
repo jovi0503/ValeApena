@@ -37,12 +37,10 @@ const statusOptions = [
 const pick = <T extends string>(value: unknown, allowed: readonly T[]): T | undefined =>
   allowed.includes(value as T) ? (value as T) : undefined;
 
-/** RF29. Aceita filtros iniciais por parâmetro (ex.: vindo de "Dinheiro deixado na mesa"). */
 type Params = { period?: string; color?: string; status?: string };
 
 export default function HistoryScreen() {
   const params = useLocalSearchParams<Params>();
-  // Remonta quando outra tela abre o histórico com filtros novos.
   return <HistoryList key={JSON.stringify(params)} params={params} />;
 }
 

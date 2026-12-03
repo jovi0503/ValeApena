@@ -45,7 +45,6 @@ export async function listVehicles(): Promise<Vehicle[]> {
   return rows.map(fromRow);
 }
 
-/** Insere (sem id) ou atualiza. O primeiro veículo cadastrado já fica ativo. */
 export async function saveVehicle(input: VehicleInput, id?: string): Promise<string> {
   const db = await getDb();
   const now = nowIso();
@@ -87,7 +86,6 @@ export async function saveVehicle(input: VehicleInput, id?: string): Promise<str
   return newId;
 }
 
-/** RF07: só um ativo. */
 export async function setActiveVehicle(id: string): Promise<void> {
   const db = await getDb();
   const now = nowIso();
@@ -103,7 +101,6 @@ export async function setActiveVehicle(id: string): Promise<void> {
   });
 }
 
-/** RF08 */
 export async function updateFuelPrice(id: string, fuelPrice: number): Promise<void> {
   const db = await getDb();
   await db.runAsync('UPDATE vehicles SET fuel_price = ?, updated_at = ?, synced = 0 WHERE id = ?', [
@@ -113,7 +110,6 @@ export async function updateFuelPrice(id: string, fuelPrice: number): Promise<vo
   ]);
 }
 
-/** Exclusão lógica (o sync precisa propagar a remoção). */
 export async function deleteVehicle(id: string): Promise<void> {
   const db = await getDb();
   const now = nowIso();

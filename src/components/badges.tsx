@@ -21,7 +21,6 @@ import { AppText } from './AppText';
 
 const verdictIcon: Record<Color, LucideIcon> = { green: ThumbsUp, yellow: Scale, red: ThumbsDown };
 
-/** Selo do semáforo: "VALE A PENA" / "TALVEZ" / "NÃO VALE" (ícone + texto, nunca só cor). */
 export function VerdictBadge({ color, compact }: { color: Color; compact?: boolean }) {
   const Icon = verdictIcon[color];
   return (
@@ -35,7 +34,6 @@ export function VerdictBadge({ color, compact }: { color: Color; compact?: boole
   );
 }
 
-/** Variação contra a base (ex.: "+12%" vs. média da semana). */
 export function ChangeBadge({ change }: { change: number }) {
   const up = change >= 0;
   const color = up ? colors.traffic.green : colors.traffic.red;
@@ -62,7 +60,6 @@ export function PlatformBadge({ platform }: { platform: Platform }) {
   );
 }
 
-/** Tag da cor do semáforo ("Verde", "Amarela", "Vermelha"). */
 export function ColorTag({ color }: { color: Color }) {
   const c = colors.traffic[color];
   return (

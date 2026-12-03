@@ -6,7 +6,6 @@ import { DEFAULT_RULES } from '@/core/rules';
 import { rulesToForm } from '@/forms/schemas';
 import { selectActiveVehicle, useConfigStore } from '@/stores/config';
 
-/** Cria (id = "new") ou edita um conjunto de regras. */
 export default function RuleSetEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { ruleSets, saveRuleSet, deleteRuleSet } = useConfigStore();
@@ -24,7 +23,6 @@ export default function RuleSetEdit() {
 
   const remove = () => {
     if (!ruleSet) return;
-    // Sem regra geral ativa o app sai das abas; exige ativar outra antes.
     if (ruleSet.isActive && ruleSets.filter((r) => r.isActive).length === 1) {
       Alert.alert('Regra em uso', 'Ative outra regra antes de excluir esta.');
       return;

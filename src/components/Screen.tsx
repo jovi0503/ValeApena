@@ -10,10 +10,6 @@ type Props = {
   scroll?: boolean;
 };
 
-/**
- * Tela transparente sobre o AppBackground. Reserva o espaço das barras de vidro
- * (cabeçalho e abas), que ficam por cima para o conteúdo rolar por baixo delas.
- */
 export function Screen({ children, scroll = true }: Props) {
   const { top, bottom } = useChromeInsets();
   const padding = { paddingTop: top + spacing.sm, paddingBottom: bottom + spacing.xl };

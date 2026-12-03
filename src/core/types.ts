@@ -16,7 +16,6 @@ export type Offer = {
   destinationText?: string;
 };
 
-/** Só os campos de custo usados pelo motor (o mesmo formato é enviado ao Kotlin). */
 export type VehicleCosts = {
   fuelPrice: number;
   kmPerLiter: number;
@@ -53,7 +52,6 @@ export type Evaluation = {
   profit: number;
   profitPerHour: number;
   costPerKm: number;
-  /** Critério com a menor razão (ou o destino evitado / dados inválidos). Ausente quando verde. */
   mainCriterion?: CriterionId;
   mainReason?: string;
   failed: CriterionId[];

@@ -14,7 +14,6 @@ export type Vehicle = {
   name: string;
   type: VehicleType;
   fuelType: FuelType;
-  /** km/l (ou km/kWh para elétrico) */
   kmPerUnit: number;
   fuelPrice: number;
   maintenancePerKm: number;
@@ -31,7 +30,6 @@ export type VehicleInput = Omit<Vehicle, 'id' | 'isActive' | 'updatedAt'>;
 export type RuleSet = Rules & {
   id: string;
   name: string;
-  /** null = vale para Uber e 99 */
   platform: Platform | null;
   isActive: boolean;
   updatedAt: string;

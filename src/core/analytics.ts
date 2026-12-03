@@ -1,4 +1,3 @@
-// Métricas derivadas para Home, Metas e Relatórios (RF33, RF35–RF37). Funções puras.
 import { summarize, type SummarizableOffer } from './summary';
 import type { Platform } from './types';
 
@@ -8,7 +7,6 @@ const isAccepted = (o: SummarizableOffer) => o.status === 'accepted';
 const netOf = (o: SummarizableOffer) =>
   (o.finalPrice ?? o.price) - (o.pickupKm + o.tripKm) * o.costPerKm;
 
-/** Lucro acumulado corrida a corrida (para o gráfico de tendência). Começa em 0. */
 export function cumulativeNetSeries(offers: AnalyticsOffer[]): number[] {
   const accepted = offers
     .filter(isAccepted)
@@ -22,14 +20,12 @@ export function cumulativeNetSeries(offers: AnalyticsOffer[]): number[] {
   return series;
 }
 
-/** Chave do dia local (AAAA-MM-DD). */
 export function dayKey(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Média do lucro por dia trabalhado (dias com ao menos uma corrida aceita). */
 export function averageDailyNet(offers: AnalyticsOffer[]): number | undefined {
   const byDay = new Map<string, number>();
   for (const o of offers.filter(isAccepted)) {
@@ -42,7 +38,6 @@ export function averageDailyNet(offers: AnalyticsOffer[]): number | undefined {
   return sum / byDay.size;
 }
 
-/** Variação relativa (0,12 = +12%). Sem base positiva não há comparação. */
 export function percentChange(current: number, baseline: number | undefined): number | undefined {
   if (baseline === undefined || !(baseline > 0)) return undefined;
   return (current - baseline) / baseline;
@@ -50,7 +45,6 @@ export function percentChange(current: number, baseline: number | undefined): nu
 
 export type GoalProgress = { ratio: number; remaining: number; reached: boolean };
 
-/** RF33. `ratio` limitado a 0..1 para a barra. */
 export function goalProgress(net: number, goal: number): GoalProgress | undefined {
   if (!(goal > 0)) return undefined;
   return {
@@ -74,10 +68,6 @@ export type HourSlot = {
 
 const perHour = (net: number, minutes: number) => (minutes > 0 ? net / (minutes / 60) : 0);
 
-/**
- * RF37: corridas aceitas agrupadas por faixa de horário (início da oferta, hora local).
- * Retorna só as faixas com dados, em ordem de horário.
- */
 export function hourSlots(offers: AnalyticsOffer[], slotHours = 3): HourSlot[] {
   const slots = new Map<number, HourSlot>();
   for (const o of offers.filter(isAccepted)) {
@@ -118,13 +108,11 @@ export function bestSlot(slots: HourSlot[]): HourSlot | undefined {
   );
 }
 
-/** Ofertas verdes não aceitas (RF36): quantidade e soma. */
 export function greenMissed(offers: SummarizableOffer[]): { count: number; total: number } {
   const missed = offers.filter((o) => o.color === 'green' && o.status !== 'accepted');
   return { count: missed.length, total: missed.reduce((s, o) => s + o.price, 0) };
 }
 
-/** Lucro dos últimos 7 dias contra os 7 anteriores. `now` define o fim da janela. */
 export function weeklyEvolution(offers: AnalyticsOffer[], now = new Date()): number | undefined {
   const day = 24 * 60 * 60 * 1000;
   const end = now.getTime();

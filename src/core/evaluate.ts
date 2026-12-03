@@ -1,10 +1,6 @@
 import { formatCurrency, formatKm, formatMin, formatRating } from './format';
 import type { CriterionId, Evaluation, Offer, Rules, VehicleCosts } from './types';
 
-/**
- * Margem para comparações de ponto flutuante (ex.: 1,62 / 1,80 = 0,8999999…).
- * O Evaluator.kt precisa usar o mesmo valor para bater com as fixtures.
- */
 export const EPSILON = 1e-9;
 
 export function costPerKm(v: VehicleCosts): number {
@@ -12,7 +8,6 @@ export function costPerKm(v: VehicleCosts): number {
   return fuel + (v.maintenancePerKm ?? 0) + (v.depreciationPerKm ?? 0) + (v.rentalPerKm ?? 0);
 }
 
-/** Minúsculas e sem acento, para comparar destinos ("Pituba" casa com "PITUBA"). */
 export function normalizeText(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
@@ -44,7 +39,6 @@ export function evaluate(offer: Offer, vehicle: VehicleCosts, rules: Rules): Eva
 
   const metrics = { perKm, perHour, profit, profitPerHour, costPerKm: cpk };
 
-  // Sem preço, distância ou tempo não dá para avaliar (parse incompleto, km 0 etc.).
   if (!(offer.price > 0) || !(kmTotal > 0) || !(minTotal > 0)) {
     return {
       color: 'red',
@@ -56,7 +50,6 @@ export function evaluate(offer: Offer, vehicle: VehicleCosts, rules: Rules): Eva
   }
 
   const checks: Check[] = [];
-  // Um limite <= 0 desativa o critério.
   if (rules.minPerKm > 0) {
     checks.push({
       id: 'perKm',

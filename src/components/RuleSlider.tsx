@@ -21,10 +21,6 @@ type Props<T extends FieldValues> = {
   suffix?: string;
 };
 
-/**
- * Regra com slider + caixa editável (página 5 do design). O valor do formulário continua
- * string; arrastar o slider reescreve o texto e digitar move o slider.
- */
 export function RuleSlider<T extends FieldValues>({
   control,
   name,

@@ -1,9 +1,5 @@
 import { Tabs } from 'expo-router';
 
-/**
- * Abas do design: Início · Histórico · Relatórios · Configurações.
- * A barra visível é a GlassTabBar (layout raiz), por cima do conteúdo para o efeito de vidro.
- */
 export default function TabsLayout() {
   return (
     <Tabs

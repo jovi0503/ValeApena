@@ -7,10 +7,6 @@ import { colors, radius, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 
-/**
- * Linha de tendência (lucro acumulado). Série única: sem legenda, o título do card a nomeia.
- * Decorativa — o valor está no número ao lado —, por isso escondida dos leitores de tela.
- */
 export function Sparkline({
   data,
   width = 120,
@@ -60,10 +56,6 @@ export function Sparkline({
 export type BarGroup = { label: string; values: number[] };
 export type BarSeries = { name: string; color: string; total?: string };
 
-/**
- * Barras agrupadas (ex.: lucro/hora por faixa de horário, Uber × 99). Um eixo, base zero,
- * legenda sempre visível; toque numa barra mostra o valor (equivalente ao hover).
- */
 export function GroupedBarChart({
   groups,
   series,
@@ -147,7 +139,6 @@ export function GroupedBarChart({
           </Svg>
         ) : null}
 
-        {/* Eixo e rótulos em texto (tokens de texto, nunca a cor da série). */}
         {ticks.map((t) => (
           <AppText key={t} variant="caption" muted style={[styles.tick, { top: y(t) - 8 }]}>
             {Math.round(t)}
@@ -167,7 +158,6 @@ export function GroupedBarChart({
           ))}
         </View>
 
-        {/* Alvos de toque maiores que a barra: a coluna inteira de cada série. */}
         <View style={[StyleSheet.absoluteFill, styles.hit, { left: axisW, bottom: labelH }]}>
           {groups.map((g, gi) => (
             <View key={g.label} style={styles.hitGroup}>
@@ -205,7 +195,6 @@ function niceCeil(v: number): number {
   return nice * exp;
 }
 
-/** Barra com cantos arredondados só no topo, ancorada na base. */
 function roundedTopBar(x: number, y: number, w: number, h: number, r: number): string {
   if (h <= 0) return '';
   const rr = Math.min(r, h);

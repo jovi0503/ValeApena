@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts } from '@/theme';
 
-/** Logo provisório (volante + "ValeApena"); trocar pelo arquivo oficial quando chegar. */
 export function Logo({ size = 22 }: { size?: number }) {
   return (
     <View style={styles.row} accessibilityRole="header" accessibilityLabel="ValeApena">

@@ -3,8 +3,6 @@ import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from '
 
 import { palette } from '@/theme';
 
-// Curvas de luz no estilo do documento de design. Cada uma é desenhada em camadas
-// (larga e fraca → fina e forte) para imitar brilho sem filtro de desfoque.
 const STREAKS = [
   'M-60 760 C 80 640, 220 700, 300 560 S 420 360, 470 330',
   'M-80 860 C 120 780, 260 820, 360 700 S 460 560, 500 540',
@@ -18,7 +16,6 @@ const LAYERS = [
   { width: 2.2, opacity: 0.75 },
 ];
 
-/** Fundo fixo atrás de todo o app; é o que aparece através das superfícies de vidro. */
 export function AppBackground() {
   return (
     <View

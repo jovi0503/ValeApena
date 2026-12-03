@@ -2,7 +2,6 @@ import { Stack } from 'expo-router';
 
 import { useConfigStore } from '@/stores/config';
 
-/** Veículo → regras. As guardas avançam sozinhas quando cada etapa é salva. */
 export default function OnboardingLayout() {
   const hasVehicle = useConfigStore((s) => s.vehicles.some((v) => v.isActive));
   return (
