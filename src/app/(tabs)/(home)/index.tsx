@@ -70,7 +70,7 @@ export default function HomeScreen() {
   const goal = goalProgress(today.net, dailyGoal);
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <View>
         <AppText variant="title">
           {greeting()}
@@ -202,6 +202,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.edge,
     backgroundColor: colors.surface,
   },
   realtime: { flexDirection: 'row', alignItems: 'center' },
@@ -224,6 +225,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.edge,
     backgroundColor: colors.surface,
   },
   tilePressed: { borderColor: colors.primary },

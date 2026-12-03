@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.edge,
     borderRadius: radius.md,
   },
   multiline: { minHeight: 110, textAlignVertical: 'top', paddingVertical: spacing.sm },

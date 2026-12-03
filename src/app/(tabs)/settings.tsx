@@ -45,7 +45,7 @@ export default function SettingsScreen() {
     );
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <ScreenTitle title="Configurações" />
 
       <Card>
@@ -158,6 +158,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.edge,
     backgroundColor: colors.surface,
   },
 });

@@ -1,4 +1,3 @@
-export { AppHeader } from './AppHeader';
 export { AppText } from './AppText';
 export { ChangeBadge, ColorTag, PlatformBadge, StatusPill, VerdictBadge } from './badges';
 export { Button } from './Button';
@@ -16,3 +15,5 @@ export { Segmented, type SegmentOption } from './Segmented';
 export { Select, type SelectOption } from './Select';
 export { FieldRow, FormFieldRow, FormTextField, RowShell, TextField } from './TextField';
 export { VehicleFormView } from './VehicleFormView';
+export { AppBackground } from './AppBackground';
+export { GlassHeader, GlassTabBar, useChromeInsets } from './GlassChrome';

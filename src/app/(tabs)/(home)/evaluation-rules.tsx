@@ -19,7 +19,7 @@ export default function EvaluationRulesScreen() {
   const selected = ruleSets.find((r) => r.id === selectedId) ?? ruleSets[0];
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <ScreenTitle
         icon={SlidersHorizontal}
         title="Regras de avaliação"

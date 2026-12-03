@@ -9,13 +9,18 @@ export const palette = {
   support: '#2A2E2B', // Cinza apoio
 };
 
+// Superfícies de "vidro": translúcidas sobre o fundo com faixas de luz (src/components/AppBackground).
 export const colors = {
   background: palette.graphite,
-  surface: '#141716',
-  surfaceAlt: '#1C201E',
-  input: '#0F1211',
-  border: palette.support,
-  borderStrong: '#3A403C',
+  surface: 'rgba(26, 30, 28, 0.58)',
+  surfaceAlt: 'rgba(34, 40, 36, 0.66)',
+  /** Superfície opaca para o que fica sobre um fundo escurecido (folhas de seleção, modais). */
+  surfaceSolid: '#141716',
+  input: 'rgba(0, 0, 0, 0.35)',
+  border: 'rgba(255, 255, 255, 0.10)',
+  borderStrong: 'rgba(255, 255, 255, 0.18)',
+  /** Reflexo de luz na borda de cima do vidro. */
+  edge: 'rgba(255, 255, 255, 0.24)',
   text: '#F3F6F1',
   textMuted: '#9AA39C',
   primary: palette.lime,
@@ -72,5 +77,17 @@ export const glow = {
   strong: '0 0 18px rgba(166, 255, 0, 0.45)',
 } as const;
 
-export const theme = { palette, colors, spacing, radius, fonts, typography, glow };
+/** Vidro: gradiente de reflexo (topo → base) e véu escuro sobre o desfoque nativo. */
+export const glass = {
+  highlight: ['rgba(255, 255, 255, 0.10)', 'rgba(255, 255, 255, 0.0)'] as [string, string],
+  limeHighlight: ['rgba(198, 255, 77, 0.14)', 'rgba(166, 255, 0, 0.02)'] as [string, string],
+  /** Véu sobre o BlurView (garante leitura também quando não há desfoque, Android < 12). */
+  veil: 'rgba(11, 13, 12, 0.55)',
+  blurIntensity: 40,
+  /** Altura das barras de vidro (sem a safe area). */
+  headerHeight: 56,
+  tabBarHeight: 66,
+} as const;
+
+export const theme = { palette, colors, spacing, radius, fonts, typography, glow, glass };
 export type Theme = typeof theme;

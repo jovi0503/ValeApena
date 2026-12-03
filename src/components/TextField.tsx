@@ -177,6 +177,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.edge,
     borderRadius: radius.md,
     paddingVertical: spacing.sm,
     paddingLeft: spacing.md,

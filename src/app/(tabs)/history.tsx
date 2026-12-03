@@ -2,12 +2,12 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 
-import { AppText, OfferListItem, ScreenTitle, Select } from '@/components';
+import { AppText, OfferListItem, ScreenTitle, Select, useChromeInsets } from '@/components';
 import { periodStartIso, type Period } from '@/core/summary';
 import type { Color, OfferStatus, Platform } from '@/core/types';
 import { useOffers } from '@/hooks/useOffers';
 import { colorFilterLabel, platformLabel, statusLabel } from '@/i18n/labels';
-import { colors, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 type Any = 'any';
 const ANY: Any = 'any';
@@ -68,11 +68,14 @@ function HistoryList({ params }: { params: Params }) {
     [period, platform, color, status],
   );
   const { offers, loading } = useOffers(filters);
+  const chrome = useChromeInsets();
 
   return (
     <FlatList
-      style={styles.list}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: chrome.top + spacing.sm, paddingBottom: chrome.bottom + spacing.xl },
+      ]}
       data={offers}
       keyExtractor={(o) => o.id}
       renderItem={({ item }) => <OfferListItem offer={item} />}
@@ -128,8 +131,7 @@ function HistoryList({ params }: { params: Params }) {
 }
 
 const styles = StyleSheet.create({
-  list: { backgroundColor: colors.background },
-  content: { padding: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  content: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   header: { gap: spacing.md, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', gap: spacing.sm },
   empty: { textAlign: 'center', marginTop: spacing.xl },

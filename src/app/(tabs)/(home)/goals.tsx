@@ -46,7 +46,7 @@ export default function GoalsScreen() {
   };
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <ScreenTitle
         icon={Target}
         title="Metas"

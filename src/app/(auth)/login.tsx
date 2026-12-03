@@ -48,7 +48,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen>
       <View style={styles.header}>
         <Logo size={34} />
         <AppText variant="subtitle">Avaliador inteligente de corridas</AppText>

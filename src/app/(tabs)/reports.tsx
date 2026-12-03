@@ -105,7 +105,7 @@ export default function ReportsScreen() {
   const goal = goalProgress(todayNet, dailyGoal);
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <ScreenTitle
         title="Relatórios"
         right={

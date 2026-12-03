@@ -21,7 +21,7 @@ export default function VehiclesCostsScreen() {
   const [saved, setSaved] = useState(false);
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <ScreenTitle
         icon={Car}
         title="Veículos e custos"
@@ -111,6 +111,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.edge,
     backgroundColor: colors.surface,
   },
   vehicle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

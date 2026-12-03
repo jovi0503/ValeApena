@@ -99,6 +99,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderTopColor: colors.edge,
     borderRadius: radius.md,
     paddingTop: spacing.md,
     paddingHorizontal: spacing.md,

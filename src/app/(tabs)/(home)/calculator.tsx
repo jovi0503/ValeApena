@@ -91,7 +91,7 @@ export default function CalculatorScreen() {
   const row = { control, numeric: true, onFocus: clearResult } as const;
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <ScreenTitle
         icon={Calculator}
         title="Calculadora de corrida"

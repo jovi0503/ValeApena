@@ -33,6 +33,23 @@ documento de escopo (`escopo-avaliador-corridas.md`). Atualizar a cada mudança.
 - **Meta diária e nome**: guardados no aparelho (`expo-sqlite/kv-store`); irão para `profiles` no sync.
 - Tema só escuro (o design não tem versão clara).
 
+## Efeito de vidro (inspirado no Liquid Glass do iOS)
+
+O Liquid Glass de verdade (refração) só existe no iOS 26; no Android é uma imitação:
+
+- **Híbrido**: desfoque nativo (`expo-blur`, `dimezisBlurViewSdk31Plus`) só no cabeçalho e na
+  barra de abas, onde o conteúdo rola por baixo. Android < 12 recebe só o véu translúcido.
+- **Cards, linhas e atalhos**: vidro desenhado (fundo fosco translúcido, reflexo em gradiente
+  no topo e borda superior clara). Sem custo de GPU.
+- **Fundo** (`AppBackground`): faixas de luz verde em SVG, fixas atrás de todas as telas.
+- **Barras fora dos navegadores**: cabeçalho e abas são camadas no layout raiz, fora do
+  `BlurTargetView` (o desfoque não pode conter a si mesmo). A barra de abas do navegador
+  fica oculta; as telas reservam o espaço via `useChromeInsets()`.
+- **Transição em fade** nas pilhas: com telas transparentes, o deslize lateral mostraria
+  duas telas sobrepostas.
+- Para desligar: trocar `colors.surface*` por cores opacas em `src/theme` e o `GlassBar` por
+  um `View` sólido.
+
 ## Desvios técnicos
 
 - **Rotas em `src/app/`** (não `app/`): convenção atual do Expo Router; mantém todo o código em `src/`.

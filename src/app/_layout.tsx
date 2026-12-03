@@ -6,20 +6,41 @@ import {
   Poppins_700Bold_Italic,
   useFonts,
 } from '@expo-google-fonts/poppins';
-import { Stack } from 'expo-router';
+import { BlurTargetView } from 'expo-blur';
+import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AppHeader, AppText, Button } from '@/components';
+import { AppBackground, AppText, Button, GlassHeader, GlassTabBar } from '@/components';
 import { useAuthStore } from '@/stores/auth';
 import { useConfigStore } from '@/stores/config';
 import { usePreferencesStore } from '@/stores/preferences';
 import { colors, spacing } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
+
+// Navegação transparente: o AppBackground aparece atrás de todas as telas.
+const navigationTheme: Theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: 'transparent',
+    card: 'transparent',
+    primary: colors.primary,
+    text: colors.text,
+    border: colors.border,
+  },
+};
+
+// Fade: com telas transparentes, o deslize lateral mostraria as duas sobrepostas.
+const stackOptions = {
+  headerShown: false,
+  animation: 'fade',
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
 
 export default function RootLayout() {
   const { initialized, session, localMode, init } = useAuthStore();
@@ -35,6 +56,7 @@ export default function RootLayout() {
   });
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const blurTarget = useRef<ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     Promise.all([init(), load(), loadPreferences()]).catch((e: unknown) => setError(String(e)));
@@ -67,33 +89,40 @@ export default function RootLayout() {
   const signedIn = localMode || session !== null;
   const configured = vehicles.some((v) => v.isActive) && ruleSets.some((r) => r.isActive);
 
+  // Tudo dentro do BlurTargetView é o que o vidro das barras desfoca. As barras ficam
+  // fora dele (o desfoque não pode conter a si mesmo) e por cima do conteúdo.
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          header: () => <AppHeader />,
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && !configured}>
-          <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && configured}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="offer/[id]" />
-          <Stack.Screen name="vehicles/[id]" />
-          <Stack.Screen name="rule-sets/[id]" />
-        </Stack.Protected>
-      </Stack>
+      <ThemeProvider value={navigationTheme}>
+        <StatusBar style="light" />
+        <View style={styles.root}>
+          <BlurTargetView ref={blurTarget} style={StyleSheet.absoluteFill}>
+            <AppBackground />
+            <Stack screenOptions={stackOptions}>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="(auth)" />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn && !configured}>
+                <Stack.Screen name="(onboarding)" />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn && configured}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="offer/[id]" />
+                <Stack.Screen name="vehicles/[id]" />
+                <Stack.Screen name="rule-sets/[id]" />
+              </Stack.Protected>
+            </Stack>
+          </BlurTargetView>
+          <GlassHeader target={blurTarget} />
+          <GlassTabBar target={blurTarget} />
+        </View>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
   center: {
     flex: 1,
     alignItems: 'center',
