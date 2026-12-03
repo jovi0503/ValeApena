@@ -1,0 +1,247 @@
+{
+  "description": "Casos do motor de avaliação. Usados por src/core/evaluate.test.ts e pelos testes JUnit do Evaluator.kt. Cada caso faz merge raso de 'vehicle' e 'rules' sobre 'defaults'. 'failed' é comparado na ordem: avoidDestination, perKm, perHour, profit, rating, pickupKm, pickupMin. Métricas comparadas com tolerância de 0,01.",
+  "defaults": {
+    "vehicle": {
+      "fuelPrice": 6.0,
+      "kmPerLiter": 12,
+      "maintenancePerKm": 0.1,
+      "depreciationPerKm": 0,
+      "rentalPerKm": 0
+    },
+    "rules": {
+      "minPerKm": 1.8,
+      "minPerHour": 40,
+      "minProfit": 7,
+      "maxPickupKm": 3,
+      "maxPickupMin": 8,
+      "yellowTolerance": 0.1,
+      "avoidDestinations": []
+    }
+  },
+  "cases": [
+    {
+      "id": "green_basic",
+      "description": "Todos os critérios com folga",
+      "offer": { "platform": "uber", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17 },
+      "expected": {
+        "color": "green",
+        "failed": [],
+        "costPerKm": 0.6,
+        "perKm": 2.2222,
+        "perHour": 60,
+        "profit": 14.6,
+        "profitPerHour": 43.8
+      }
+    },
+    {
+      "id": "green_exact_limits",
+      "description": "R$/km, R$/h, km e min de embarque exatamente no limite contam como verde",
+      "offer": { "platform": "99", "price": 18, "pickupKm": 3, "pickupMin": 8, "tripKm": 7, "tripMin": 19 },
+      "expected": { "color": "green", "failed": [], "perKm": 1.8, "perHour": 40, "profit": 12 }
+    },
+    {
+      "id": "yellow_perKm",
+      "description": "R$/km 1,70 contra mínimo 1,80 (razão 0,944)",
+      "offer": { "platform": "uber", "price": 17, "pickupKm": 1, "pickupMin": 3, "tripKm": 9, "tripMin": 17 },
+      "expected": { "color": "yellow", "failed": ["perKm"], "mainCriterion": "perKm", "perKm": 1.7 }
+    },
+    {
+      "id": "yellow_perKm_exact_floor",
+      "description": "Razão exatamente 0,90 (1,62/1,80) é amarelo, não vermelho (teste de ponto flutuante)",
+      "offer": { "platform": "uber", "price": 16.2, "pickupKm": 1, "pickupMin": 3, "tripKm": 9, "tripMin": 17 },
+      "expected": { "color": "yellow", "failed": ["perKm"], "mainCriterion": "perKm", "perKm": 1.62 }
+    },
+    {
+      "id": "red_perKm",
+      "description": "R$/km 1,40 (razão 0,78)",
+      "offer": { "platform": "uber", "price": 14, "pickupKm": 2, "pickupMin": 2, "tripKm": 8, "tripMin": 13 },
+      "expected": { "color": "red", "failed": ["perKm"], "mainCriterion": "perKm", "perKm": 1.4, "perHour": 56 }
+    },
+    {
+      "id": "yellow_perHour",
+      "description": "R$/h 37,50 (razão 0,9375)",
+      "offer": { "platform": "99", "price": 30, "pickupKm": 2, "pickupMin": 5, "tripKm": 10, "tripMin": 43 },
+      "expected": { "color": "yellow", "failed": ["perHour"], "mainCriterion": "perHour", "perHour": 37.5 }
+    },
+    {
+      "id": "red_perHour",
+      "description": "R$/h 30 (razão 0,75)",
+      "offer": { "platform": "99", "price": 30, "pickupKm": 2, "pickupMin": 5, "tripKm": 10, "tripMin": 55 },
+      "expected": { "color": "red", "failed": ["perHour"], "mainCriterion": "perHour", "perHour": 30 }
+    },
+    {
+      "id": "yellow_profit",
+      "description": "Lucro 6,50 contra mínimo 7 (razão 0,93)",
+      "offer": { "platform": "uber", "price": 9.5, "pickupKm": 1, "pickupMin": 2, "tripKm": 4, "tripMin": 8 },
+      "expected": { "color": "yellow", "failed": ["profit"], "mainCriterion": "profit", "profit": 6.5 }
+    },
+    {
+      "id": "red_profit",
+      "description": "Lucro 5,60 (razão 0,8)",
+      "offer": { "platform": "uber", "price": 8, "pickupKm": 1, "pickupMin": 2, "tripKm": 3, "tripMin": 6 },
+      "expected": { "color": "red", "failed": ["profit"], "mainCriterion": "profit", "profit": 5.6 }
+    },
+    {
+      "id": "red_negative_profit_rental",
+      "description": "Veículo alugado caro (R$ 2/km de aluguel) deixa o lucro negativo",
+      "offer": { "platform": "uber", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17 },
+      "vehicle": { "rentalPerKm": 2 },
+      "expected": {
+        "color": "red",
+        "failed": ["profit"],
+        "mainCriterion": "profit",
+        "costPerKm": 2.6,
+        "profit": -3.4,
+        "perKm": 2.2222,
+        "perHour": 60,
+        "profitPerHour": -10.2
+      }
+    },
+    {
+      "id": "yellow_pickupKm",
+      "description": "Embarque a 3,2 km com máximo 3 (razão 0,9375)",
+      "offer": { "platform": "uber", "price": 25, "pickupKm": 3.2, "pickupMin": 7, "tripKm": 8, "tripMin": 15 },
+      "expected": { "color": "yellow", "failed": ["pickupKm"], "mainCriterion": "pickupKm" }
+    },
+    {
+      "id": "red_pickupKm",
+      "description": "Embarque a 4,8 km (razão 0,625); exemplo de motivo do escopo",
+      "offer": { "platform": "uber", "price": 25, "pickupKm": 4.8, "pickupMin": 8, "tripKm": 6, "tripMin": 12 },
+      "expected": {
+        "color": "red",
+        "failed": ["pickupKm"],
+        "mainCriterion": "pickupKm",
+        "mainReason": "Embarque longe: 4,8 km (máx. 3 km)",
+        "perKm": 2.3148,
+        "perHour": 75,
+        "profit": 18.52,
+        "profitPerHour": 55.56
+      }
+    },
+    {
+      "id": "red_pickupMin",
+      "description": "Embarque em 12 min com máximo 8 (razão 0,67)",
+      "offer": { "platform": "99", "price": 22, "pickupKm": 2, "pickupMin": 12, "tripKm": 8, "tripMin": 18 },
+      "expected": {
+        "color": "red",
+        "failed": ["pickupMin"],
+        "mainCriterion": "pickupMin",
+        "mainReason": "Embarque demorado: 12 min (máx. 8 min)"
+      }
+    },
+    {
+      "id": "yellow_rating",
+      "description": "Nota 4,5 contra mínima 4,8 (razão 0,9375)",
+      "offer": { "platform": "uber", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17, "passengerRating": 4.5 },
+      "rules": { "minRating": 4.8 },
+      "expected": { "color": "yellow", "failed": ["rating"], "mainCriterion": "rating", "mainReason": "Nota baixa: 4,50 (mín. 4,80)" }
+    },
+    {
+      "id": "red_rating",
+      "description": "Nota 4,0 contra mínima 4,8 (razão 0,83)",
+      "offer": { "platform": "uber", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17, "passengerRating": 4.0 },
+      "rules": { "minRating": 4.8 },
+      "expected": { "color": "red", "failed": ["rating"], "mainCriterion": "rating" }
+    },
+    {
+      "id": "rating_ignored_when_missing",
+      "description": "Oferta sem nota não é penalizada pela nota mínima",
+      "offer": { "platform": "99", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17 },
+      "rules": { "minRating": 4.8 },
+      "expected": { "color": "green", "failed": [] }
+    },
+    {
+      "id": "avoid_destination",
+      "description": "Oferta verde vira vermelha pelo destino evitado",
+      "offer": { "platform": "uber", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17, "destinationText": "Rua das Hortênsias, Pituba - Salvador" },
+      "rules": { "avoidDestinations": ["Pituba"] },
+      "expected": { "color": "red", "failed": ["avoidDestination"], "mainCriterion": "avoidDestination", "mainReason": "Destino evitado: Pituba" }
+    },
+    {
+      "id": "avoid_destination_accent_and_case",
+      "description": "Match ignora acento e maiúsculas",
+      "offer": { "platform": "99", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17, "destinationText": "AV. DIQUE, SAO CRISTOVAO" },
+      "rules": { "avoidDestinations": ["Pituba", "São Cristóvão"] },
+      "expected": { "color": "red", "failed": ["avoidDestination"], "mainCriterion": "avoidDestination" }
+    },
+    {
+      "id": "avoid_destination_no_match",
+      "description": "Destino fora da lista e termo vazio na lista não afetam",
+      "offer": { "platform": "99", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17, "destinationText": "Barra, Salvador" },
+      "rules": { "avoidDestinations": ["Pituba", "  "] },
+      "expected": { "color": "green", "failed": [] }
+    },
+    {
+      "id": "avoid_destination_plus_failures",
+      "description": "Destino evitado é o motivo principal mesmo com outros critérios falhando",
+      "offer": { "platform": "uber", "price": 14, "pickupKm": 2, "pickupMin": 2, "tripKm": 8, "tripMin": 13, "destinationText": "Pituba" },
+      "rules": { "avoidDestinations": ["pituba"] },
+      "expected": { "color": "red", "failed": ["avoidDestination", "perKm"], "mainCriterion": "avoidDestination" }
+    },
+    {
+      "id": "multiple_failures_worst_wins",
+      "description": "R$/km amarelo + embarque vermelho = vermelho, motivo é o embarque",
+      "offer": { "platform": "uber", "price": 17, "pickupKm": 4.8, "pickupMin": 6, "tripKm": 5.2, "tripMin": 14 },
+      "expected": { "color": "red", "failed": ["perKm", "pickupKm"], "mainCriterion": "pickupKm" }
+    },
+    {
+      "id": "multiple_yellow_lowest_ratio_is_main",
+      "description": "Dois amarelos: R$/km (0,944) e embarque km (0,9375); motivo é o de menor razão",
+      "offer": { "platform": "99", "price": 17, "pickupKm": 3.2, "pickupMin": 6, "tripKm": 6.8, "tripMin": 14 },
+      "expected": { "color": "yellow", "failed": ["perKm", "pickupKm"], "mainCriterion": "pickupKm" }
+    },
+    {
+      "id": "zero_km_is_invalid",
+      "description": "Km total 0: não divide por zero, marca dados inválidos",
+      "offer": { "platform": "uber", "price": 10, "pickupKm": 0, "pickupMin": 1, "tripKm": 0, "tripMin": 4 },
+      "expected": {
+        "color": "red",
+        "failed": ["invalidData"],
+        "mainCriterion": "invalidData",
+        "perKm": 0,
+        "perHour": 120,
+        "profit": 10,
+        "profitPerHour": 120
+      }
+    },
+    {
+      "id": "zero_minutes_is_invalid",
+      "description": "Tempo total 0: R$/h fica 0 e marca dados inválidos",
+      "offer": { "platform": "99", "price": 10, "pickupKm": 1, "pickupMin": 0, "tripKm": 4, "tripMin": 0 },
+      "expected": { "color": "red", "failed": ["invalidData"], "mainCriterion": "invalidData", "perKm": 2, "perHour": 0, "profit": 7, "profitPerHour": 0 }
+    },
+    {
+      "id": "zero_price_is_invalid",
+      "description": "Preço 0 (parse incompleto)",
+      "offer": { "platform": "uber", "price": 0, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17 },
+      "expected": { "color": "red", "failed": ["invalidData"], "mainCriterion": "invalidData" }
+    },
+    {
+      "id": "pickup_zero_is_fine",
+      "description": "Passageiro no local (0 km / 0 min de embarque) não divide por zero",
+      "offer": { "platform": "uber", "price": 20, "pickupKm": 0, "pickupMin": 0, "tripKm": 9, "tripMin": 20 },
+      "expected": { "color": "green", "failed": [] }
+    },
+    {
+      "id": "disabled_criteria",
+      "description": "Limites 0 desativam o critério: lucro, R$/h e embarque não são checados",
+      "offer": { "platform": "uber", "price": 9, "pickupKm": 6, "pickupMin": 20, "tripKm": 0.5, "tripMin": 40 },
+      "rules": { "minPerKm": 1.2, "minPerHour": 0, "minProfit": 0, "maxPickupKm": 0, "maxPickupMin": 0 },
+      "expected": { "color": "green", "failed": [] }
+    },
+    {
+      "id": "zero_tolerance",
+      "description": "Tolerância 0: qualquer critério abaixo do limite é vermelho",
+      "offer": { "platform": "uber", "price": 17, "pickupKm": 1, "pickupMin": 3, "tripKm": 9, "tripMin": 17 },
+      "rules": { "yellowTolerance": 0 },
+      "expected": { "color": "red", "failed": ["perKm"], "mainCriterion": "perKm" }
+    },
+    {
+      "id": "electric_cost_per_km",
+      "description": "Elétrico: R$ 0,90/kWh a 6 km/kWh + depreciação 0,25 = R$ 0,40/km",
+      "offer": { "platform": "99", "price": 20, "pickupKm": 1, "pickupMin": 3, "tripKm": 8, "tripMin": 17 },
+      "vehicle": { "fuelPrice": 0.9, "kmPerLiter": 6, "maintenancePerKm": 0, "depreciationPerKm": 0.25 },
+      "expected": { "color": "green", "failed": [], "costPerKm": 0.4, "profit": 16.4 }
+    }
+  ]
+}
