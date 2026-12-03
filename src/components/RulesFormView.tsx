@@ -1,16 +1,37 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Ban,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Coins,
+  Layers,
+  MapPin,
+  Percent,
+  Route,
+  Star,
+  Tag,
+  Timer,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, View } from 'react-native';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { RuleSetInput } from '@/db/models';
-import { formToRuleSetInput, PLATFORM_ALL, rulesSchema, type RulesForm } from '@/forms/schemas';
-import { spacing } from '@/theme';
+import {
+  formToRuleSetInput,
+  parseAvoidList,
+  PLATFORM_ALL,
+  rulesSchema,
+  type RulesForm,
+} from '@/forms/schemas';
+import { colors, radius, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 import { Button } from './Button';
-import { Segmented } from './Segmented';
-import { FormTextField } from './TextField';
+import { RuleSlider } from './RuleSlider';
+import { Select } from './Select';
+import { FormFieldRow, FormTextField, RowShell } from './TextField';
 
 type Props = {
   initial: RulesForm;
@@ -24,7 +45,7 @@ const platformOptions = [
   { value: '99', label: 'Só 99' },
 ] as const;
 
-/** RF09–RF14 */
+/** RF09–RF14 — layout "Regras de avaliação" (página 5 do design). */
 export function RulesFormView({ initial, submitLabel, onSubmit }: Props) {
   const { control, handleSubmit } = useForm<RulesForm>({
     defaultValues: initial,
@@ -32,6 +53,8 @@ export function RulesFormView({ initial, submitLabel, onSubmit }: Props) {
     mode: 'onBlur',
   });
   const [saving, setSaving] = useState(false);
+  const [showAvoid, setShowAvoid] = useState(false);
+  const avoidList = parseAvoidList(useWatch({ control, name: 'avoidDestinations' }));
 
   const submit = handleSubmit(async (form) => {
     setSaving(true);
@@ -44,85 +67,163 @@ export function RulesFormView({ initial, submitLabel, onSubmit }: Props) {
 
   return (
     <View style={styles.container}>
-      <FormTextField
+      <FormFieldRow
         control={control}
         name="name"
-        label="Nome do perfil"
-        placeholder="Ex.: Padrão, Noite"
+        label="Perfil"
+        icon={Tag}
+        placeholder="Padrão, Noite…"
       />
       <Controller
         control={control}
         name="platform"
         render={({ field }) => (
-          <Segmented
-            label="Vale para"
-            options={[...platformOptions]}
-            value={field.value}
-            onChange={field.onChange}
-          />
+          <RowShell label="Vale para" icon={Layers}>
+            <Select
+              title="Vale para"
+              options={[...platformOptions]}
+              value={field.value}
+              onChange={field.onChange}
+            />
+          </RowShell>
         )}
       />
 
-      <AppText variant="subtitle">Mínimos</AppText>
-      <View style={styles.row}>
-        <FormTextField control={control} name="minPerKm" label="Por km" suffix="R$/km" numeric />
-        <FormTextField control={control} name="minPerHour" label="Por hora" suffix="R$/h" numeric />
-      </View>
-      <View style={styles.row}>
-        <FormTextField
-          control={control}
-          name="minProfit"
-          label="Lucro por corrida"
-          suffix="R$"
-          numeric
-        />
-        <FormTextField
-          control={control}
-          name="minRating"
-          label="Nota do passageiro"
-          numeric
-          placeholder="Opcional"
-        />
-      </View>
-
-      <AppText variant="subtitle">Máximos até o embarque</AppText>
-      <View style={styles.row}>
-        <FormTextField control={control} name="maxPickupKm" label="Distância" suffix="km" numeric />
-        <FormTextField
-          control={control}
-          name="maxPickupMin"
-          label="Tempo"
-          suffix="min"
-          keyboardType="number-pad"
-        />
-      </View>
-
-      <FormTextField
+      <RuleSlider
+        control={control}
+        name="minPerKm"
+        label="R$/km mínimo"
+        icon={Route}
+        min={0}
+        max={5}
+        step={0.05}
+        decimals={2}
+        prefix="R$"
+      />
+      <RuleSlider
+        control={control}
+        name="minPerHour"
+        label="R$/hora mínimo"
+        icon={Clock}
+        min={0}
+        max={150}
+        step={1}
+        decimals={2}
+        prefix="R$"
+      />
+      <RuleSlider
+        control={control}
+        name="minProfit"
+        label="Lucro mínimo"
+        icon={Coins}
+        min={0}
+        max={60}
+        step={0.5}
+        decimals={2}
+        prefix="R$"
+      />
+      <RuleSlider
+        control={control}
+        name="maxPickupKm"
+        label="Máx. km até embarque"
+        icon={MapPin}
+        min={0}
+        max={15}
+        step={0.5}
+        decimals={1}
+        suffix="km"
+      />
+      <RuleSlider
+        control={control}
+        name="maxPickupMin"
+        label="Máx. min até embarque"
+        icon={Timer}
+        min={0}
+        max={30}
+        step={1}
+        decimals={0}
+        suffix="min"
+      />
+      <RuleSlider
+        control={control}
+        name="minRating"
+        label="Nota mínima do passageiro"
+        icon={Star}
+        min={1}
+        max={5}
+        step={0.05}
+        decimals={2}
+      />
+      <RuleSlider
         control={control}
         name="yellowTolerancePct"
         label="Tolerância da faixa amarela"
+        icon={Percent}
+        min={0}
+        max={30}
+        step={1}
+        decimals={0}
         suffix="%"
-        keyboardType="number-pad"
-        hint="Quanto abaixo do mínimo ainda conta como amarelo. Use 0 em um campo para desligar o critério."
       />
+      <AppText variant="caption" muted>
+        Use 0 para desligar um critério. Nota vazia = não checar. A tolerância define quanto abaixo
+        do mínimo ainda conta como “talvez”.
+      </AppText>
 
-      <FormTextField
-        control={control}
-        name="avoidDestinations"
-        label="Destinos a evitar"
-        placeholder="Um bairro ou termo por linha"
-        multiline
-        style={styles.multiline}
-        hint="Se o endereço de destino contiver algum termo, a corrida fica vermelha."
+      <Pressable
+        style={styles.avoidRow}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showAvoid }}
+        onPress={() => setShowAvoid((v) => !v)}
+      >
+        <Ban size={22} color={colors.primary} />
+        <View style={styles.flex}>
+          <AppText variant="label">Destinos a evitar</AppText>
+          <AppText variant="caption" muted numberOfLines={1}>
+            {avoidList.length === 0 ? 'Nenhum destino' : avoidList.join(', ')}
+          </AppText>
+        </View>
+        {showAvoid ? (
+          <ChevronUp size={20} color={colors.textMuted} />
+        ) : (
+          <ChevronDown size={20} color={colors.textMuted} />
+        )}
+      </Pressable>
+      {showAvoid ? (
+        <FormTextField
+          control={control}
+          name="avoidDestinations"
+          label="Um bairro ou termo por linha"
+          placeholder={'Ex.:\nPituba\nPedágio'}
+          multiline
+          style={styles.multiline}
+          hint="Se o endereço de destino contiver algum termo, a corrida fica vermelha."
+        />
+      ) : null}
+
+      <Button
+        title={submitLabel}
+        onPress={() => void submit()}
+        loading={saving}
+        style={styles.submit}
       />
-
-      <Button title={submitLabel} onPress={() => void submit()} loading={saving} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.lg },
-  row: { flexDirection: 'row', gap: spacing.md },
-  multiline: { minHeight: 96, textAlignVertical: 'top', paddingVertical: spacing.sm },
+  container: { gap: spacing.sm },
+  flex: { flex: 1 },
+  avoidRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+  },
+  multiline: { minHeight: 110, textAlignVertical: 'top', paddingVertical: spacing.sm },
+  submit: { marginTop: spacing.md },
 });

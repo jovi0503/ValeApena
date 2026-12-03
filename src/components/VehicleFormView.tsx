@@ -1,4 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Calculator,
+  Car,
+  ChartColumn,
+  CircleDollarSign,
+  Coins,
+  Fuel,
+  Gauge,
+  Route,
+  Tag,
+  Wrench,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
@@ -14,8 +26,8 @@ import { colors, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Card } from './Card';
-import { Segmented } from './Segmented';
-import { FormTextField } from './TextField';
+import { Select } from './Select';
+import { FormFieldRow, RowShell } from './TextField';
 
 type Props = {
   initial: VehicleForm;
@@ -32,7 +44,7 @@ const fuelOptions = (['gasoline', 'ethanol', 'cng', 'electric'] as FuelType[]).m
   label: fuelTypeLabel[v],
 }));
 
-/** RF04–RF06 */
+/** RF04–RF06 — layout "Veículos e custos" (página 5 do design). */
 export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
   const { control, handleSubmit } = useForm<VehicleForm>({
     defaultValues: initial,
@@ -60,92 +72,99 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
 
   return (
     <View style={styles.container}>
-      <FormTextField control={control} name="name" label="Nome" placeholder="Ex.: Onix, CG 160" />
+      <FormFieldRow control={control} name="name" label="Nome" icon={Tag} placeholder="Ex.: HB20" />
       <Controller
         control={control}
         name="type"
         render={({ field }) => (
-          <Segmented
-            label="Tipo"
-            options={typeOptions}
-            value={field.value as VehicleType}
-            onChange={field.onChange}
-          />
+          <RowShell label="Tipo" icon={Car}>
+            <Select
+              title="Tipo de veículo"
+              options={typeOptions}
+              value={field.value as VehicleType}
+              onChange={field.onChange}
+            />
+          </RowShell>
         )}
       />
       <Controller
         control={control}
         name="fuelType"
         render={({ field }) => (
-          <Segmented
-            label="Combustível"
-            options={fuelOptions}
-            value={field.value as FuelType}
-            onChange={field.onChange}
-          />
+          <RowShell label="Combustível" icon={Fuel}>
+            <Select
+              title="Combustível"
+              options={fuelOptions}
+              value={field.value as FuelType}
+              onChange={field.onChange}
+            />
+          </RowShell>
         )}
       />
-      <View style={styles.row}>
-        <FormTextField
-          control={control}
-          name="kmPerUnit"
-          label="Consumo"
-          suffix={unit.consumption}
-          numeric
-        />
-        <FormTextField
-          control={control}
-          name="fuelPrice"
-          label="Preço"
-          suffix={unit.price}
-          numeric
-          placeholder="0,00"
-        />
-      </View>
+      <FormFieldRow
+        control={control}
+        name="kmPerUnit"
+        label="Consumo"
+        icon={Gauge}
+        suffix={unit.consumption}
+        numeric
+      />
+      <FormFieldRow
+        control={control}
+        name="fuelPrice"
+        label="Preço do combustível"
+        icon={Coins}
+        suffix={unit.price.replace('R$', '')}
+        numeric
+        placeholder="0,00"
+      />
+      <FormFieldRow
+        control={control}
+        name="maintenancePerKm"
+        label="Manutenção por km"
+        icon={Wrench}
+        suffix="R$"
+        numeric
+        placeholder="0,00"
+      />
+      <FormFieldRow
+        control={control}
+        name="depreciationPerKm"
+        label="Depreciação por km"
+        icon={ChartColumn}
+        suffix="R$"
+        numeric
+        placeholder="0,00"
+      />
 
-      <AppText variant="subtitle">Outros custos (opcional)</AppText>
-      <View style={styles.row}>
-        <FormTextField
-          control={control}
-          name="maintenancePerKm"
-          label="Manutenção"
-          suffix="R$/km"
-          numeric
-          placeholder="0,00"
-        />
-        <FormTextField
-          control={control}
-          name="depreciationPerKm"
-          label="Depreciação"
-          suffix="R$/km"
-          numeric
-          placeholder="0,00"
-        />
-      </View>
-      <View style={styles.row}>
-        <FormTextField
-          control={control}
-          name="rentalDaily"
-          label="Aluguel"
-          suffix="R$/dia"
-          numeric
-          placeholder="0,00"
-        />
-        <FormTextField
-          control={control}
-          name="avgKmPerDay"
-          label="Rodo por dia"
-          suffix="km"
-          numeric
-        />
-      </View>
+      <AppText variant="label" muted>
+        Carro alugado? A diária vira custo por km.
+      </AppText>
+      <FormFieldRow
+        control={control}
+        name="rentalDaily"
+        label="Aluguel por dia"
+        icon={CircleDollarSign}
+        suffix="R$"
+        numeric
+        placeholder="0,00"
+      />
+      <FormFieldRow
+        control={control}
+        name="avgKmPerDay"
+        label="Km rodados por dia"
+        icon={Route}
+        suffix="km"
+        numeric
+      />
 
-      <Card>
-        <AppText variant="caption" muted>
-          Custo por km
+      <Card highlight style={styles.cost}>
+        <Calculator size={26} color={colors.primary} />
+        <AppText variant="subtitle" style={styles.flex}>
+          Custo por km:
         </AppText>
-        <AppText variant="metric" color={preview === null ? colors.textMuted : colors.text}>
-          {preview === null ? '—' : `${formatCurrency(preview)}/km`}
+        <AppText variant="title" color={preview === null ? colors.textMuted : colors.text}>
+          {preview === null ? '—' : formatCurrency(preview)}
         </AppText>
       </Card>
 
@@ -155,6 +174,7 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.lg },
-  row: { flexDirection: 'row', gap: spacing.md },
+  container: { gap: spacing.sm },
+  cost: { flexDirection: 'row', alignItems: 'center', marginVertical: spacing.sm },
+  flex: { flex: 1 },
 });

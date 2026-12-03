@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, FormTextField, Screen, Segmented } from '@/components';
+import { AppText, Button, FormTextField, Logo, Screen, Segmented } from '@/components';
 import { loginSchema, type LoginForm } from '@/forms/schemas';
 import { useAuthStore } from '@/stores/auth';
 import { colors, spacing } from '@/theme';
@@ -50,8 +50,11 @@ export default function LoginScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <AppText variant="title">ValeApena</AppText>
-        <AppText muted>Saiba na hora se a corrida vale a pena.</AppText>
+        <Logo size={34} />
+        <AppText variant="subtitle">Avaliador inteligente de corridas</AppText>
+        <AppText muted style={styles.center}>
+          Saiba na hora se a corrida vale a pena e acompanhe seus ganhos.
+        </AppText>
       </View>
 
       <Segmented
@@ -102,5 +105,11 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: spacing.xs, marginTop: spacing.xxl, marginBottom: spacing.lg },
+  header: {
+    gap: spacing.sm,
+    alignItems: 'center',
+    marginTop: spacing.xxl,
+    marginBottom: spacing.lg,
+  },
+  center: { textAlign: 'center' },
 });

@@ -12,7 +12,26 @@ documento de escopo (`escopo-avaliador-corridas.md`). Atualizar a cada mudança.
 | Público | carro + moto desde o início |
 | Login | e-mail/senha; Google depois (precisa OAuth client no Google Cloud) |
 | Supabase | migrations no repo; projeto ainda não criado |
-| Design | provisório; tokens em `src/theme`, aguardando documento de design |
+| Design | Documento de Design Visual v1.0 aplicado (tema escuro, Poppins, ícones lucide) |
+| Abas | Início · Histórico · Relatórios · Configurações; calculadora, veículos, regras e metas pelos atalhos da Home |
+| Cabeçalho | só o logo (☰ e sino voltam quando houver função para eles) |
+| Metas e insights | antecipados da fase 3, calculados com os dados locais |
+| Logo e ícone | recriados aproximados (volante do lucide + texto); trocar pelos arquivos oficiais |
+
+## Interpretações do design
+
+- **Fonte**: Poppins (a mais próxima do documento; não estava especificada).
+- **Motivo do veredito**: o design mostra frases genéricas ("Próxima do seu limite"); mantive o motivo
+  específico do RF26 ("Embarque longe: 4,8 km (máx. 3 km)") e uso a frase genérica só no verde.
+- **"vs. média da semana"**: lucro de hoje contra a média dos dias trabalhados nos 7 dias anteriores.
+  Nos relatórios de 7/30 dias, compara com o período anterior de mesmo tamanho.
+- **Gráfico Uber × 99**: lucro por hora em faixas de 3 h (só faixas com corridas). O verde-cana
+  falha na faixa de luminosidade do validador de paleta, mas separação para daltonismo passa
+  (ΔE 30); mantido por ser a cor da marca, com legenda e toque na barra para ver o valor.
+- **Avaliador em tempo real**: card presente, interruptor desabilitado até o módulo nativo (fase 2).
+- **Regras**: slider + caixa editável (digitar dá precisão; o slider dá agilidade).
+- **Meta diária e nome**: guardados no aparelho (`expo-sqlite/kv-store`); irão para `profiles` no sync.
+- Tema só escuro (o design não tem versão clara).
 
 ## Desvios técnicos
 

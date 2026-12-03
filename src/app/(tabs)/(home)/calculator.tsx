@@ -1,9 +1,32 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  Calculator,
+  Car,
+  Check,
+  Clock,
+  DollarSign,
+  Flag,
+  MapPin,
+  Play,
+  Route,
+  Star,
+  Timer,
+  X,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, EvaluationCard, FormTextField, Screen, Segmented } from '@/components';
+import {
+  AppText,
+  Button,
+  EvaluationCard,
+  FormFieldRow,
+  RowShell,
+  Screen,
+  ScreenTitle,
+  Select,
+} from '@/components';
 import type { Evaluation, Offer, OfferStatus, Platform } from '@/core/types';
 import { insertOffer } from '@/db/offers';
 import { formToOffer, offerFormDefaults, offerSchema, type OfferForm } from '@/forms/schemas';
@@ -44,8 +67,8 @@ export default function CalculatorScreen() {
       setResult(null);
       setError(
         ctx.missing === 'vehicle'
-          ? 'Nenhum veículo ativo. Ative um em Ajustes.'
-          : `Nenhuma regra ativa para ${platformLabel[offer.platform]}. Ative uma em Ajustes.`,
+          ? 'Nenhum veículo ativo. Ative um em Veículos e custos.'
+          : `Nenhuma regra ativa para ${platformLabel[offer.platform]}. Ative uma em Regras de avaliação.`,
       );
       return;
     }
@@ -65,91 +88,69 @@ export default function CalculatorScreen() {
     reset({ ...offerFormDefaults, platform: getValues('platform') });
   };
 
+  const row = { control, numeric: true, onFocus: clearResult } as const;
+
   return (
     <Screen edges={[]}>
-      <Controller
-        control={control}
-        name="platform"
-        render={({ field }) => (
-          <Segmented
-            label="Plataforma"
-            options={platformOptions}
-            value={field.value as Platform}
-            onChange={(v) => {
-              field.onChange(v);
-              clearResult();
-            }}
-          />
-        )}
-      />
-      <FormTextField
-        control={control}
-        name="price"
-        label="Valor da corrida"
-        suffix="R$"
-        numeric
-        onFocus={clearResult}
+      <ScreenTitle
+        icon={Calculator}
+        title="Calculadora de corrida"
+        subtitle="Simule, avalie e decida com segurança."
       />
 
-      <AppText variant="subtitle">Até o embarque</AppText>
-      <View style={styles.row}>
-        <FormTextField
-          control={control}
-          name="pickupKm"
-          label="Distância"
-          suffix="km"
-          numeric
-          onFocus={clearResult}
+      <View style={styles.rows}>
+        <FormFieldRow
+          {...row}
+          name="price"
+          label="Valor da corrida"
+          icon={DollarSign}
+          suffix="R$"
         />
-        <FormTextField
-          control={control}
+        <FormFieldRow {...row} name="pickupKm" label="Km até embarque" icon={MapPin} suffix="km" />
+        <FormFieldRow
+          {...row}
           name="pickupMin"
-          label="Tempo"
+          label="Min até embarque"
+          icon={Clock}
           suffix="min"
-          numeric
-          onFocus={clearResult}
         />
-      </View>
-
-      <AppText variant="subtitle">Corrida</AppText>
-      <View style={styles.row}>
-        <FormTextField
+        <FormFieldRow {...row} name="tripKm" label="Km da corrida" icon={Route} suffix="km" />
+        <FormFieldRow {...row} name="tripMin" label="Min da corrida" icon={Timer} suffix="min" />
+        <Controller
           control={control}
-          name="tripKm"
-          label="Distância"
-          suffix="km"
-          numeric
-          onFocus={clearResult}
+          name="platform"
+          render={({ field }) => (
+            <RowShell label="Plataforma" icon={Car}>
+              <Select
+                title="Plataforma"
+                options={platformOptions}
+                value={field.value as Platform}
+                onChange={(v) => {
+                  field.onChange(v);
+                  clearResult();
+                }}
+              />
+            </RowShell>
+          )}
         />
-        <FormTextField
-          control={control}
-          name="tripMin"
-          label="Tempo"
-          suffix="min"
-          numeric
-          onFocus={clearResult}
-        />
-      </View>
-
-      <View style={styles.row}>
-        <FormTextField
-          control={control}
+        <FormFieldRow
+          {...row}
           name="passengerRating"
           label="Nota do passageiro"
-          numeric
+          icon={Star}
           placeholder="Opcional"
-          onFocus={clearResult}
         />
-        <FormTextField
+        <FormFieldRow
           control={control}
+          onFocus={clearResult}
           name="destinationText"
           label="Destino"
+          icon={Flag}
           placeholder="Opcional"
-          onFocus={clearResult}
         />
       </View>
 
-      <Button title="Avaliar" onPress={() => void calculate()} />
+      <Button title="Avaliar corrida" icon={Play} onPress={() => void calculate()} />
 
       {error ? <AppText color={colors.danger}>{error}</AppText> : null}
 
@@ -157,18 +158,25 @@ export default function CalculatorScreen() {
         <>
           <EvaluationCard evaluation={result.evaluation} />
           <AppText variant="caption" muted>
-            Regras: {result.ruleSetName}
+            Regras usadas: {result.ruleSetName}
           </AppText>
-          {saved ? null : (
-            <View style={styles.row}>
+          {saved ? (
+            <AppText color={colors.primary}>
+              Salvo no histórico como {saved === 'accepted' ? 'aceita' : 'recusada'}.
+            </AppText>
+          ) : (
+            <View style={styles.actions}>
               <Button
                 style={styles.flex}
-                title="Salvar: aceitei"
+                title="Aceitei"
+                icon={Check}
+                variant="secondary"
                 onPress={() => save('accepted')}
               />
               <Button
                 style={styles.flex}
-                title="Salvar: recusei"
+                title="Recusei"
+                icon={X}
                 variant="secondary"
                 onPress={() => save('declined')}
               />
@@ -176,17 +184,12 @@ export default function CalculatorScreen() {
           )}
         </>
       ) : null}
-
-      {saved ? (
-        <AppText muted>
-          Salvo no histórico como {saved === 'accepted' ? 'aceita' : 'recusada'}.
-        </AppText>
-      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.md },
+  rows: { gap: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },
 });

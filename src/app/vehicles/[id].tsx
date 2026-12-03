@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { AppText, Button, Screen, VehicleFormView } from '@/components';
+import { AppText, Button, Screen, ScreenTitle, VehicleFormView } from '@/components';
 import { vehicleFormDefaults, vehicleToForm } from '@/forms/schemas';
 import { useConfigStore } from '@/stores/config';
 
@@ -41,6 +41,7 @@ export default function VehicleEdit() {
 
   return (
     <Screen>
+      <ScreenTitle back title={vehicle ? 'Editar veículo' : 'Novo veículo'} />
       <VehicleFormView
         initial={vehicle ? vehicleToForm(vehicle) : vehicleFormDefaults()}
         submitLabel="Salvar"

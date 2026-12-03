@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { AppText, Button, RulesFormView, Screen } from '@/components';
+import { AppText, Button, RulesFormView, Screen, ScreenTitle } from '@/components';
 import { DEFAULT_RULES } from '@/core/rules';
 import { rulesToForm } from '@/forms/schemas';
 import { selectActiveVehicle, useConfigStore } from '@/stores/config';
@@ -48,6 +48,7 @@ export default function RuleSetEdit() {
 
   return (
     <Screen>
+      <ScreenTitle back title={ruleSet ? 'Editar perfil de regras' : 'Novo perfil de regras'} />
       <RulesFormView
         initial={initial}
         submitLabel="Salvar"

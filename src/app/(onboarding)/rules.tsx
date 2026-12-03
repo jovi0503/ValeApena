@@ -1,4 +1,5 @@
-import { AppText, RulesFormView, Screen } from '@/components';
+import { AppText, RulesFormView, Screen, ScreenTitle } from '@/components';
+import { SlidersHorizontal } from 'lucide-react-native';
 import { DEFAULT_RULES } from '@/core/rules';
 import { rulesToForm } from '@/forms/schemas';
 import { selectActiveVehicle, useConfigStore } from '@/stores/config';
@@ -10,6 +11,7 @@ export default function OnboardingRules() {
 
   return (
     <Screen>
+      <ScreenTitle icon={SlidersHorizontal} title="Suas regras" subtitle="Passo 2 de 2" />
       <AppText muted>
         Sugestão inicial para {type === 'moto' ? 'moto' : 'carro'}. Ajuste ao seu jeito — dá para
         mudar depois e criar perfis diferentes (ex.: noite, só Uber).

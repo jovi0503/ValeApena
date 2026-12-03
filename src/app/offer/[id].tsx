@@ -2,8 +2,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, EvaluationCard, Screen, Segmented, TextField } from '@/components';
-import { formatDateTime } from '@/components/OfferListItem';
+import {
+  AppText,
+  Button,
+  Card,
+  EvaluationCard,
+  formatDateTime,
+  Screen,
+  ScreenTitle,
+  Segmented,
+  TextField,
+} from '@/components';
 import { formatCurrency, formatKm, formatMin, formatNumber, parseDecimal } from '@/core/format';
 import type { OfferStatus } from '@/core/types';
 import type { OfferRecord } from '@/db/models';
@@ -81,12 +90,14 @@ export default function OfferDetail() {
 
   return (
     <Screen>
-      <AppText muted>
-        {platformLabel[offer.platform]} · {formatDateTime(offer.detectedAt)} ·{' '}
-        {sourceLabel[offer.source]}
-      </AppText>
+      <ScreenTitle
+        back
+        title="Detalhe da oferta"
+        subtitle={`${platformLabel[offer.platform]} · ${formatDateTime(offer.detectedAt)} · ${sourceLabel[offer.source]}`}
+      />
 
       <EvaluationCard
+        title="Oferta avaliada"
         evaluation={{
           color: offer.color,
           perKm: offer.perKm,

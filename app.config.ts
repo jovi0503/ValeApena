@@ -7,19 +7,27 @@ const config: ExpoConfig = {
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'light',
+  userInterfaceStyle: 'dark',
   platforms: ['android'],
   android: {
     package: 'com.valeapena.app',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#0B0D0C',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
   },
-  plugins: ['expo-router', 'expo-sqlite'],
+  plugins: [
+    'expo-router',
+    'expo-sqlite',
+    'expo-font',
+    [
+      'expo-splash-screen',
+      { image: './assets/splash-icon.png', imageWidth: 180, backgroundColor: '#0B0D0C' },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },

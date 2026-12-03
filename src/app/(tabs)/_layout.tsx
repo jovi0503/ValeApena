@@ -1,24 +1,53 @@
 import { Tabs } from 'expo-router';
+import { ChartColumn, History, House, Settings, type LucideIcon } from 'lucide-react-native';
+import type { ColorValue } from 'react-native';
 
-import { colors } from '@/theme';
+import { AppHeader } from '@/components';
+import { colors, fonts } from '@/theme';
 
-// Sem ícones por enquanto: entram com o design.
+function icon(Icon: LucideIcon) {
+  return function TabIcon({ color }: { color: ColorValue }) {
+    return (
+      <Icon
+        size={24}
+        color={typeof color === 'string' ? color : colors.textMuted}
+        strokeWidth={2}
+      />
+    );
+  };
+}
+
+/** Abas do design: Início · Histórico · Relatórios · Configurações. */
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
+        header: () => <AppHeader />,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarIconStyle: { display: 'none' },
-        tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
+        tabBarLabelStyle: { fontFamily: fonts.medium, fontSize: 12 },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          height: 64,
+          paddingTop: 6,
+        },
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Início' }} />
-      <Tabs.Screen name="calculator" options={{ title: 'Calcular' }} />
-      <Tabs.Screen name="history" options={{ title: 'Histórico' }} />
-      <Tabs.Screen name="reports" options={{ title: 'Relatórios' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Ajustes' }} />
+      <Tabs.Screen
+        name="(home)"
+        options={{ title: 'Início', headerShown: false, tabBarIcon: icon(House) }}
+      />
+      <Tabs.Screen name="history" options={{ title: 'Histórico', tabBarIcon: icon(History) }} />
+      <Tabs.Screen
+        name="reports"
+        options={{ title: 'Relatórios', tabBarIcon: icon(ChartColumn) }}
+      />
+      <Tabs.Screen
+        name="settings"
+        options={{ title: 'Configurações', tabBarIcon: icon(Settings) }}
+      />
     </Tabs>
   );
 }

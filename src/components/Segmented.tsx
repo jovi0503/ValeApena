@@ -16,7 +16,11 @@ type Props<T> = {
 export function Segmented<T extends string | null>({ label, options, value, onChange }: Props<T>) {
   return (
     <View style={styles.wrapper}>
-      {label ? <AppText variant="label">{label}</AppText> : null}
+      {label ? (
+        <AppText variant="label" muted>
+          {label}
+        </AppText>
+      ) : null}
       <View style={styles.row}>
         {options.map((opt) => {
           const selected = opt.value === value;
@@ -47,7 +51,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },

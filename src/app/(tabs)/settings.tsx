@@ -1,19 +1,31 @@
-import type { ReactNode } from 'react';
-import { Link } from 'expo-router';
+import { router, type Href } from 'expo-router';
+import {
+  Car,
+  ChevronRight,
+  LogOut,
+  SlidersHorizontal,
+  Target,
+  Trash2,
+  User,
+  type LucideIcon,
+} from 'lucide-react-native';
+import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, Card, Screen } from '@/components';
-import { costPerKm } from '@/core/evaluate';
+import { AppText, Button, Card, Screen, ScreenTitle, TextField } from '@/components';
 import { formatCurrency } from '@/core/format';
-import { toVehicleCosts } from '@/db/models';
-import { platformLabel, vehicleTypeLabel } from '@/i18n/labels';
 import { useAuthStore } from '@/stores/auth';
-import { useConfigStore } from '@/stores/config';
+import { selectActiveVehicle, useConfigStore } from '@/stores/config';
+import { usePreferencesStore } from '@/stores/preferences';
 import { colors, radius, spacing } from '@/theme';
 
 export default function SettingsScreen() {
-  const { vehicles, ruleSets, setActiveVehicle, setActiveRuleSet } = useConfigStore();
+  const vehicle = useConfigStore(selectActiveVehicle);
+  const activeRules = useConfigStore((s) => s.ruleSets.filter((r) => r.isActive));
+  const { displayName, setDisplayName, dailyGoal } = usePreferencesStore();
   const { session, localMode, signOut, deleteAccount } = useAuthStore();
+  const [name, setName] = useState(displayName);
+  const [nameSaved, setNameSaved] = useState(false);
 
   const confirmDelete = () =>
     Alert.alert(
@@ -34,34 +46,55 @@ export default function SettingsScreen() {
 
   return (
     <Screen edges={[]}>
-      <Section title="Veículos" addHref="/vehicles/new">
-        {vehicles.map((v) => (
-          <Item
-            key={v.id}
-            href={`/vehicles/${v.id}`}
-            title={v.name}
-            subtitle={`${vehicleTypeLabel[v.type]} · ${formatCurrency(costPerKm(toVehicleCosts(v)))}/km`}
-            active={v.isActive}
-            onActivate={() => setActiveVehicle(v.id)}
-          />
-        ))}
-      </Section>
+      <ScreenTitle title="Configurações" />
 
-      <Section title="Regras" addHref="/rule-sets/new">
-        {ruleSets.map((r) => (
-          <Item
-            key={r.id}
-            href={`/rule-sets/${r.id}`}
-            title={r.name}
-            subtitle={r.platform ? `Só ${platformLabel[r.platform]}` : 'Uber e 99'}
-            active={r.isActive}
-            onActivate={() => setActiveRuleSet(r.id)}
+      <Card>
+        <View style={styles.inline}>
+          <User size={20} color={colors.primary} />
+          <AppText variant="label">Perfil</AppText>
+        </View>
+        <View style={styles.nameRow}>
+          <TextField
+            label="Como quer ser chamado"
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              setNameSaved(false);
+            }}
+            placeholder="Seu nome"
+            autoCapitalize="words"
           />
-        ))}
-        <AppText variant="caption" muted>
-          Uma regra ativa por plataforma. A regra “só Uber/99” tem prioridade sobre a geral.
-        </AppText>
-      </Section>
+          <Button
+            title={nameSaved ? '✓' : 'Salvar'}
+            variant="secondary"
+            onPress={async () => {
+              await setDisplayName(name);
+              setNameSaved(true);
+            }}
+          />
+        </View>
+      </Card>
+
+      <View style={styles.links}>
+        <LinkRow
+          icon={Car}
+          title="Veículos e custos"
+          detail={vehicle?.name ?? 'Nenhum veículo ativo'}
+          href="/vehicles-costs"
+        />
+        <LinkRow
+          icon={SlidersHorizontal}
+          title="Regras de avaliação"
+          detail={activeRules.map((r) => r.name).join(', ') || 'Nenhuma regra ativa'}
+          href="/evaluation-rules"
+        />
+        <LinkRow
+          icon={Target}
+          title="Metas"
+          detail={dailyGoal > 0 ? `Meta diária de ${formatCurrency(dailyGoal)}` : 'Sem meta'}
+          href="/goals"
+        />
+      </View>
 
       <Card>
         <AppText variant="label">Conta</AppText>
@@ -73,8 +106,13 @@ export default function SettingsScreen() {
         ) : (
           <>
             <AppText muted>{session?.user.email}</AppText>
-            <Button title="Sair" variant="secondary" onPress={signOut} />
-            <Button title="Excluir conta e dados" variant="danger" onPress={confirmDelete} />
+            <Button title="Sair" icon={LogOut} variant="secondary" onPress={signOut} />
+            <Button
+              title="Excluir conta e dados"
+              icon={Trash2}
+              variant="danger"
+              onPress={confirmDelete}
+            />
           </>
         )}
       </Card>
@@ -82,68 +120,44 @@ export default function SettingsScreen() {
   );
 }
 
-function Section({
+function LinkRow({
+  icon: Icon,
   title,
-  addHref,
-  children,
+  detail,
+  href,
 }: {
+  icon: LucideIcon;
   title: string;
-  addHref: '/vehicles/new' | '/rule-sets/new';
-  children: ReactNode;
+  detail: string;
+  href: Href;
 }) {
   return (
-    <Card>
-      <View style={styles.sectionHeader}>
+    <Pressable style={styles.link} onPress={() => router.push(href)} accessibilityRole="button">
+      <Icon size={24} color={colors.primary} />
+      <View style={styles.flex}>
         <AppText variant="label">{title}</AppText>
-        <Link href={addHref} asChild>
-          <Button title="Adicionar" variant="ghost" />
-        </Link>
+        <AppText variant="caption" muted numberOfLines={1}>
+          {detail}
+        </AppText>
       </View>
-      {children}
-    </Card>
-  );
-}
-
-type ItemProps = {
-  href: `/vehicles/${string}` | `/rule-sets/${string}`;
-  title: string;
-  subtitle: string;
-  active: boolean;
-  onActivate: () => void;
-};
-
-function Item({ href, title, subtitle, active, onActivate }: ItemProps) {
-  return (
-    <View style={styles.item}>
-      <Link href={href} asChild>
-        <Pressable style={styles.itemBody} accessibilityRole="button">
-          <AppText variant="label">{title}</AppText>
-          <AppText variant="caption" muted>
-            {subtitle}
-          </AppText>
-        </Pressable>
-      </Link>
-      {active ? (
-        <View style={styles.badge}>
-          <AppText variant="caption" color={colors.onPrimary}>
-            Ativo
-          </AppText>
-        </View>
-      ) : (
-        <Button title="Ativar" variant="secondary" onPress={onActivate} />
-      )}
-    </View>
+      <ChevronRight size={20} color={colors.textMuted} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  itemBody: { flex: 1, gap: 2, paddingVertical: spacing.xs },
-  badge: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+  flex: { flex: 1 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  nameRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
+  links: { gap: spacing.sm },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
 });
