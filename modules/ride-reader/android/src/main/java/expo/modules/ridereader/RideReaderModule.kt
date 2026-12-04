@@ -3,6 +3,7 @@ package expo.modules.ridereader
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import org.json.JSONObject
@@ -40,6 +41,18 @@ class RideReaderModule : Module() {
     Function("clearDumps") { DumpStore.clear(context) }
 
     AsyncFunction("exportDumps") { DumpStore.export(context) }
+
+    Function("getAndroidSdk") { Build.VERSION.SDK_INT }
+
+    Function("isScreenCaptureActive") { ScreenCaptureService.isActive }
+
+    Function("startScreenCapture") {
+      context.startActivity(
+        Intent(context, ScreenCaptureRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    }
+
+    Function("stopScreenCapture") { ScreenCaptureService.stop(context) }
 
     Function("syncConfig") { json: String? -> ConfigCache.save(context, json) }
 

@@ -1,6 +1,6 @@
-import { Download, Play, Trash2 } from 'lucide-react-native';
+import { Download, Play, ScanText, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, StyleSheet, Switch, View } from 'react-native';
 
 import { RideReader, type DumpStats } from '../../modules/ride-reader';
 
@@ -14,12 +14,20 @@ const SAMPLE_OFFERS: Offer[] = [
   { platform: 'uber', price: 14, pickupKm: 4.8, pickupMin: 12, tripKm: 6, tripMin: 15 },
 ];
 
-type Status = { accessibility: boolean; debug: boolean; dumps: DumpStats };
+type Status = {
+  accessibility: boolean;
+  capture: boolean;
+  debug: boolean;
+  dumps: DumpStats;
+};
+
+const ANDROID_16 = 36;
 
 function readStatus(): Status | null {
   if (!RideReader) return null;
   return {
     accessibility: RideReader.isAccessibilityEnabled(),
+    capture: RideReader.isScreenCaptureActive(),
     debug: RideReader.isDebugMode(),
     dumps: RideReader.getDumpStats(),
   };
@@ -58,6 +66,20 @@ export default function RealtimeScreen() {
       return;
     }
     setSample((sample + 1) % SAMPLE_OFFERS.length);
+  };
+
+  const needsCapture = reader.getAndroidSdk() >= ANDROID_16;
+
+  const toggleCapture = async (on: boolean) => {
+    if (!on) {
+      reader.stopScreenCapture();
+      setStatus(readStatus());
+      return;
+    }
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    }
+    reader.startScreenCapture();
   };
 
   const exportDumps = async () => {
@@ -110,7 +132,43 @@ export default function RealtimeScreen() {
       <Card>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <AppText variant="label">2. Gravar telas da Uber</AppText>
+            <AppText variant="label">2. Leitura por imagem</AppText>
+            <AppText variant="caption" muted>
+              {needsCapture
+                ? 'Necessária neste aparelho: no Android 16 a Uber não entrega o texto da oferta para a Acessibilidade. O ValeApena lê a oferta pela imagem da tela, sem internet, só enquanto a Uber estiver aberta.'
+                : 'Use se o card não aparecer nas ofertas. O ValeApena lê a oferta pela imagem da tela, sem internet, só enquanto a Uber estiver aberta.'}
+            </AppText>
+          </View>
+          <Switch
+            value={status.capture}
+            onValueChange={(on) => void toggleCapture(on)}
+            trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            accessibilityLabel="Leitura por imagem"
+          />
+        </View>
+        <AppText color={status.capture ? colors.primary : needsCapture ? colors.danger : undefined}>
+          {status.capture ? 'Ativa' : 'Desligada'}
+        </AppText>
+        {status.capture ? null : (
+          <>
+            <AppText variant="caption" muted>
+              Ao ligar, o Android pede para compartilhar a tela. Se ele perguntar, escolha a tela
+              inteira. Se o Android encerrar a leitura (por exemplo, ao reiniciar), é só ligar de
+              novo.
+            </AppText>
+            <Button
+              title="Ligar leitura por imagem"
+              icon={ScanText}
+              onPress={() => void toggleCapture(true)}
+            />
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <AppText variant="label">3. Gravar telas da Uber</AppText>
             <AppText variant="caption" muted>
               Modo debug: guarda os textos da tela para ajustarmos o leitor.
             </AppText>
@@ -141,7 +199,7 @@ export default function RealtimeScreen() {
       </Card>
 
       <Card>
-        <AppText variant="label">3. Testar o semáforo</AppText>
+        <AppText variant="label">4. Testar o semáforo</AppText>
         <AppText variant="caption" muted>
           Mostra o card por cima da tela com uma oferta de exemplo, avaliada com seu veículo e suas
           regras. Toque no card para fechar ou arraste para mudar de lugar.

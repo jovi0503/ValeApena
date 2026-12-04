@@ -46,6 +46,35 @@ class UberParserTest {
   }
 
   @Test
+  fun `texto lido por OCR com ícones virando letras`() {
+    val lines = listOf(
+      "17:27 •", "ROMA", "Salvador", "BR-324", "x", "Moto", "Exclusivo",
+      "R$ 21,06", "O +R$ 5,50 incluído", "4 min • 1.3 km", "Rua Exemplo, Bairro, Salvador",
+      "4,91 (917) e", "Verificado", "0 25 minutos • 10.3 km", "Rua Destino, 10, Bairro,", "Salvador", "Aceitar",
+    )
+    assertEquals(
+      listOf(
+        Offer(
+          platform = "uber",
+          price = 21.06,
+          pickupKm = 1.3,
+          pickupMin = 4.0,
+          tripKm = 10.3,
+          tripMin = 25.0,
+          passengerRating = 4.91,
+          destinationText = "Rua Destino, 10, Bairro,",
+        ),
+      ),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `acréscimo incluído não é confundido com o preço`() {
+    assertEquals(emptyList<Offer>(), UberParser.parse(listOf("O +R$ 5,50 incluído", "4 min • 1.3 km", "25 min • 10.3 km")))
+  }
+
+  @Test
   fun `card sem o segundo trecho não vira oferta`() {
     assertEquals(emptyList<Offer>(), UberParser.parse(listOf("R$ 8,07", "4 min • 1.1 km", "Tenho interesse")))
   }

@@ -73,10 +73,27 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   (os `+R$` do mapa de dinâmico ficam de fora) e vai até o próximo; o 1º trecho `min • km` é o embarque, o
   2º é a corrida, o texto depois do 2º é o destino. Km vem com ponto (`4.1 km`) e preço com vírgula.
   Fixtures anonimizadas em `fixtures/screen-dumps/uber-radar.json` (`UberParserTest`).
+- **`UberParser` v2** (04/12/2026): os trechos `min • km` e a nota passam a ser procurados dentro da
+  linha, não mais a linha inteira, porque o OCR cola os ícones do card no texto (`0 25 minutos • 10.3 km`,
+  `4,91 (917) e`). O preço continua exigindo a linha inteira, com no máximo um caractere solto antes,
+  para o `+R$ 5,50 incluído` não virar preço. Aceita `•`, `·`, `-`, `*` ou nada entre min e km.
+- **Leitura por imagem (Android 16+)**: no Android 16 a Uber não entrega o texto do card de oferta para
+  serviços de acessibilidade que não são ferramentas de acessibilidade (`accessibilityDataSensitive`,
+  aplicado automaticamente a views com `filterTouchesWhenObscured`). Visto em POCO X7 Pro e POCO M6 Pro
+  (Android 16, HyperOS 3), com a mesma Uber 4.608 que funciona num moto g 5G com Android 11. Declarar
+  `isAccessibilityTool="true"` foi descartado: a Play rejeita e o Play Protect bloqueia app que não é
+  de acessibilidade. Solução híbrida: a acessibilidade continua lendo onde consegue; com a leitura por
+  imagem ligada (MediaProjection em serviço de primeiro plano, tela inteira), enquanto a Uber estiver
+  em primeiro plano o serviço lê um quadro a cada ~0,9 s, corta os 30% de cima e passa pelo OCR do
+  ML Kit (`text-recognition`, modelo embutido, sem internet). As linhas vão para o mesmo `UberParser`,
+  avaliação, card e histórico. Se a acessibilidade achou oferta nos últimos 3 s, o OCR espera. Card
+  mostrado pelo OCR some depois de 2 leituras seguidas sem oferta.
 - **Deduplicação (RF22)**: a mesma lista de ofertas não reaparece por 20 s. **RF27**: o card some quando
   uma tela "cheia" (mais de 20 nós) da Uber não tem oferta; telas quase vazias de transição não fecham.
 - **Modo debug (RF21)**: grava os textos em `files/ride-reader/dumps.jsonl` (interno do app) até 20 MB.
-  Hoje sai por `adb shell run-as com.valeapena.app cat files/ride-reader/dumps.jsonl` (só build debug).
+  O botão "Exportar capturas" copia o arquivo para Downloads (`valeapena-capturas-<data>.jsonl`). Com a
+  leitura por imagem ligada, as linhas do OCR também entram (`source: "ocr"`). O serviço loga cada leitura
+  na tag `RideReader` (`adb logcat -s RideReader`).
 - **Forçar a parada do app desliga a Acessibilidade** (visto no emulador). Atualizar o app não desliga.
 - **Histórico das ofertas lidas**: o serviço grava cada oferta nova em `files/ride-reader/offers.jsonl`
   (a mesma oferta não entra de novo por 10 min) e o app importa a fila a cada sincronização, avaliando
@@ -91,6 +108,9 @@ Limitações conhecidas:
 - Consumo padrão do veículo é só por tipo; etanol, GNV e elétrico usam o da gasolina até o motorista
   ajustar.
 - Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
+- Leitura por imagem: o Android pede a permissão de novo a cada vez que ela é ligada e mostra o aviso de
+  tela compartilhada. O OCR pode errar um dígito de vez em quando. Ainda não sabemos se o HyperOS ou o
+  Android encerram a captura quando a tela bloqueia.
 
 ## Desvios técnicos
 

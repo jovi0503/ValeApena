@@ -1,15 +1,18 @@
 package expo.modules.ridereader
 
 object UberParser {
-  const val VERSION = 1
+  const val VERSION = 2
 
-  private val PRICE = Regex("""^R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)$""")
-  private val LEG = Regex("""^(\d+) ?min(?:utos?)? ?[•·-] ?([\d.,]+) ?km$""", RegexOption.IGNORE_CASE)
-  private val RATING = Regex("""^(\d[.,]\d{1,2}) ?\(\d+\)$""")
+  private val PRICE = Regex("""^(?:\S )?R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)$""")
+  private val LEG = Regex("""(?:^|\s)(\d{1,3}) ?min(?:utos?)?\s*[•·*\-–.]?\s*(\d{1,3}(?:[.,]\d{1,2})?) ?km\b""", RegexOption.IGNORE_CASE)
+  private val RATING = Regex("""(?:^|\s)(\d[.,]\d{1,2}) ?\(\d+\)""")
   private val BUTTONS = setOf("tenho interesse", "aceitar", "verificado")
 
+  fun normalize(raw: String): String =
+    raw.replace(' ', ' ').replace(Regex("\\s+"), " ").trim()
+
   fun parse(rawTexts: List<String>): List<Offer> {
-    val texts = rawTexts.map { it.replace(' ', ' ').replace(Regex(" +"), " ").trim() }
+    val texts = rawTexts.map(::normalize)
     val offers = mutableListOf<Offer>()
     var i = 0
     while (i < texts.size) {
@@ -24,12 +27,12 @@ object UberParser {
       var destination: String? = null
       while (j < texts.size && PRICE.matchEntire(texts[j]) == null) {
         val t = texts[j]
-        val leg = LEG.matchEntire(t)
+        val leg = LEG.find(t)
         if (leg != null) {
           legs += leg.groupValues[1].toDouble() to decimal(leg.groupValues[2])
           if (legs.size == 2) destination = texts.getOrNull(j + 1)?.takeIf(::isFreeText)
         }
-        RATING.matchEntire(t)?.let { rating = decimal(it.groupValues[1]) }
+        RATING.find(t)?.let { rating = decimal(it.groupValues[1]) }
         j++
       }
       if (legs.size >= 2) {
@@ -51,7 +54,7 @@ object UberParser {
 
   private fun isFreeText(t: String) =
     t.isNotEmpty() && t.lowercase() !in BUTTONS &&
-      PRICE.matchEntire(t) == null && LEG.matchEntire(t) == null && RATING.matchEntire(t) == null
+      PRICE.matchEntire(t) == null && LEG.find(t) == null && RATING.find(t) == null
 
   fun decimal(s: String): Double =
     if (s.contains(',')) s.replace(".", "").replace(',', '.').toDouble() else s.toDouble()
