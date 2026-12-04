@@ -9,7 +9,7 @@ export default function OnboardingVehicle() {
     <Screen>
       <ScreenTitle icon={Car} title="Seu veículo" subtitle="Passo 1 de 2" />
       <AppText muted>
-        Com o consumo e o preço do combustível calculamos quanto cada km custa para você.
+        Só o básico. O custo por km sai de médias, e você ajusta quando quiser.
       </AppText>
       <VehicleFormView
         initial={vehicleFormDefaults('car')}

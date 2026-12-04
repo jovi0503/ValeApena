@@ -1,4 +1,4 @@
-import type { Platform, Rules, VehicleType } from './types';
+import type { FuelType, Platform, Rules, VehicleType } from './types';
 
 export type RuleSetLike = { platform: Platform | null; isActive: boolean };
 
@@ -31,6 +31,18 @@ export const DEFAULT_RULES: Record<VehicleType, Rules> = {
     yellowTolerance: 0.1,
     avoidDestinations: [],
   },
+};
+
+export const DEFAULT_VEHICLE: Record<VehicleType, { kmPerUnit: number; kmPerDay: number }> = {
+  car: { kmPerUnit: 12, kmPerDay: 200 },
+  moto: { kmPerUnit: 35, kmPerDay: 150 },
+};
+
+export const DEFAULT_FUEL_PRICE: Record<FuelType, number> = {
+  gasoline: 6.3,
+  ethanol: 4.5,
+  cng: 4.8,
+  electric: 1,
 };
 
 export function rentalPerKm(dailyRental: number, avgKmPerDay: number): number {

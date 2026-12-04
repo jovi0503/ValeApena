@@ -3,20 +3,24 @@ import {
   Calculator,
   Car,
   ChartColumn,
+  ChevronDown,
+  ChevronUp,
   CircleDollarSign,
   Coins,
   Fuel,
   Gauge,
+  KeyRound,
   Route,
   Tag,
   Wrench,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { costPerKm } from '@/core/evaluate';
-import { formatCurrency } from '@/core/format';
+import { formatCurrency, formatNumber } from '@/core/format';
+import { DEFAULT_FUEL_PRICE, DEFAULT_VEHICLE } from '@/core/rules';
 import type { FuelType, VehicleType } from '@/core/types';
 import { toVehicleCosts, type VehicleInput } from '@/db/models';
 import { formToVehicleInput, vehicleSchema, type VehicleForm } from '@/forms/schemas';
@@ -26,6 +30,7 @@ import { colors, spacing } from '@/theme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Card } from './Card';
+import { Segmented } from './Segmented';
 import { Select } from './Select';
 import { FormFieldRow, RowShell } from './TextField';
 
@@ -43,6 +48,12 @@ const fuelOptions = (['gasoline', 'ethanol', 'cng', 'electric'] as FuelType[]).m
   value: v,
   label: fuelTypeLabel[v],
 }));
+const ownershipOptions = [
+  { value: 'own' as const, label: 'Próprio' },
+  { value: 'rented' as const, label: 'Alugado' },
+];
+
+const VISIBLE_FIELDS = ['name', 'type', 'ownership', 'rentalDaily'];
 
 export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
   const { control, handleSubmit } = useForm<VehicleForm>({
@@ -51,22 +62,33 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
     mode: 'onBlur',
   });
   const [saving, setSaving] = useState(false);
+  const [showCosts, setShowCosts] = useState(false);
   const values = useWatch({ control });
-  const unit = fuelUnit[(values.fuelType ?? 'gasoline') as FuelType];
+  const type = (values.type ?? 'car') as VehicleType;
+  const fuelType = (values.fuelType ?? 'gasoline') as FuelType;
+  const rented = values.ownership === 'rented';
+  const unit = fuelUnit[fuelType];
 
-  const parsed = vehicleSchema.safeParse(values);
+  const parsed = vehicleSchema.safeParse({ ...values, name: 'preview' });
   const preview = parsed.success
     ? costPerKm(toVehicleCosts(formToVehicleInput(parsed.data)))
     : null;
 
-  const submit = handleSubmit(async (form) => {
-    setSaving(true);
-    try {
-      await onSubmit(formToVehicleInput(form));
-    } finally {
-      setSaving(false);
-    }
-  });
+  const submit = handleSubmit(
+    async (form) => {
+      setSaving(true);
+      try {
+        await onSubmit(formToVehicleInput(form));
+      } finally {
+        setSaving(false);
+      }
+    },
+    (errors) => {
+      if (Object.keys(errors).some((k) => !VISIBLE_FIELDS.includes(k))) setShowCosts(true);
+    },
+  );
+
+  const Chevron = showCosts ? ChevronUp : ChevronDown;
 
   return (
     <View style={styles.container}>
@@ -87,84 +109,115 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
       />
       <Controller
         control={control}
-        name="fuelType"
+        name="ownership"
         render={({ field }) => (
-          <RowShell label="Combustível" icon={Fuel}>
-            <Select
-              title="Combustível"
-              options={fuelOptions}
-              value={field.value as FuelType}
-              onChange={field.onChange}
-            />
+          <RowShell label="Veículo" icon={KeyRound}>
+            <Segmented options={ownershipOptions} value={field.value} onChange={field.onChange} />
           </RowShell>
         )}
       />
-      <FormFieldRow
-        control={control}
-        name="kmPerUnit"
-        label="Consumo"
-        icon={Gauge}
-        suffix={unit.consumption}
-        numeric
-      />
-      <FormFieldRow
-        control={control}
-        name="fuelPrice"
-        label="Preço do combustível"
-        icon={Coins}
-        suffix={unit.price.replace('R$', '')}
-        numeric
-        placeholder="0,00"
-      />
-      <FormFieldRow
-        control={control}
-        name="maintenancePerKm"
-        label="Manutenção por km"
-        icon={Wrench}
-        suffix="R$"
-        numeric
-        placeholder="0,00"
-      />
-      <FormFieldRow
-        control={control}
-        name="depreciationPerKm"
-        label="Depreciação por km"
-        icon={ChartColumn}
-        suffix="R$"
-        numeric
-        placeholder="0,00"
-      />
-
-      <AppText variant="label" muted>
-        Carro alugado? A diária vira custo por km.
-      </AppText>
-      <FormFieldRow
-        control={control}
-        name="rentalDaily"
-        label="Aluguel por dia"
-        icon={CircleDollarSign}
-        suffix="R$"
-        numeric
-        placeholder="0,00"
-      />
-      <FormFieldRow
-        control={control}
-        name="avgKmPerDay"
-        label="Km rodados por dia"
-        icon={Route}
-        suffix="km"
-        numeric
-      />
+      {rented ? (
+        <FormFieldRow
+          control={control}
+          name="rentalDaily"
+          label="Aluguel por dia"
+          icon={CircleDollarSign}
+          suffix="R$"
+          numeric
+          placeholder="0,00"
+        />
+      ) : null}
 
       <Card highlight style={styles.cost}>
         <Calculator size={26} color={colors.primary} />
-        <AppText variant="subtitle" style={styles.flex}>
-          Custo por km:
-        </AppText>
+        <View style={styles.flex}>
+          <AppText variant="subtitle">Custo por km</AppText>
+          <AppText variant="caption" muted>
+            Estimado com médias. Ajuste abaixo se quiser.
+          </AppText>
+        </View>
         <AppText variant="title" color={preview === null ? colors.textMuted : colors.text}>
           {preview === null ? '—' : formatCurrency(preview)}
         </AppText>
       </Card>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showCosts }}
+        onPress={() => setShowCosts((v) => !v)}
+        style={styles.toggle}
+      >
+        <AppText variant="label" color={colors.primary}>
+          Ajustar custos (opcional)
+        </AppText>
+        <Chevron size={18} color={colors.primary} />
+      </Pressable>
+
+      {showCosts ? (
+        <>
+          <Controller
+            control={control}
+            name="fuelType"
+            render={({ field }) => (
+              <RowShell label="Combustível" icon={Fuel}>
+                <Select
+                  title="Combustível"
+                  options={fuelOptions}
+                  value={field.value as FuelType}
+                  onChange={field.onChange}
+                />
+              </RowShell>
+            )}
+          />
+          <FormFieldRow
+            control={control}
+            name="kmPerUnit"
+            label="Consumo"
+            icon={Gauge}
+            suffix={unit.consumption}
+            numeric
+            placeholder={formatNumber(DEFAULT_VEHICLE[type].kmPerUnit, 0)}
+          />
+          <FormFieldRow
+            control={control}
+            name="fuelPrice"
+            label="Preço do combustível"
+            icon={Coins}
+            suffix={unit.price.replace('R$', '')}
+            numeric
+            placeholder={formatNumber(DEFAULT_FUEL_PRICE[fuelType], 2)}
+          />
+          <FormFieldRow
+            control={control}
+            name="maintenancePerKm"
+            label="Manutenção por km"
+            icon={Wrench}
+            suffix="R$"
+            numeric
+            placeholder="0,00"
+          />
+          <FormFieldRow
+            control={control}
+            name="depreciationPerKm"
+            label="Depreciação por km"
+            icon={ChartColumn}
+            suffix="R$"
+            numeric
+            placeholder="0,00"
+          />
+          {rented ? (
+            <FormFieldRow
+              control={control}
+              name="avgKmPerDay"
+              label="Km rodados por dia"
+              icon={Route}
+              suffix="km"
+              numeric
+              placeholder={formatNumber(DEFAULT_VEHICLE[type].kmPerDay, 0)}
+            />
+          ) : null}
+        </>
+      ) : null}
 
       <Button title={submitLabel} onPress={() => void submit()} loading={saving} />
     </View>
@@ -173,6 +226,13 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
 
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
-  cost: { flexDirection: 'row', alignItems: 'center', marginVertical: spacing.sm },
+  cost: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: spacing.sm },
   flex: { flex: 1 },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+  },
 });

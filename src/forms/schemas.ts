@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { formatNumber, parseDecimal } from '@/core/format';
-import { rentalPerKm } from '@/core/rules';
+import { DEFAULT_FUEL_PRICE, DEFAULT_VEHICLE, rentalPerKm } from '@/core/rules';
 import type { FuelType, Offer, Platform, Rules, VehicleType } from '@/core/types';
 import type { RuleSetInput, Vehicle, VehicleInput } from '@/db/models';
 
@@ -44,27 +44,18 @@ const toOptionalNum = (s: string): number | undefined =>
 const show = (n: number | null | undefined, decimals = 2): string =>
   n == null ? '' : formatNumber(n, decimals, true).replace(/\./g, '');
 
-export const vehicleSchema = z
-  .object({
-    name: z.string().trim().min(1, 'Dê um nome ao veículo'),
-    type: z.enum(['car', 'moto']),
-    fuelType: z.enum(['gasoline', 'ethanol', 'cng', 'electric']),
-    kmPerUnit: num({ gt: 0, max: 200 }),
-    fuelPrice: num({ gt: 0, max: 100 }),
-    maintenancePerKm: optionalNum({ min: 0, max: 10 }),
-    depreciationPerKm: optionalNum({ min: 0, max: 10 }),
-    rentalDaily: optionalNum({ min: 0, max: 10000 }),
-    avgKmPerDay: optionalNum({ gt: 0, max: 2000 }),
-  })
-  .superRefine((v, ctx) => {
-    if (v.rentalDaily !== '' && parseDecimal(v.rentalDaily) > 0 && v.avgKmPerDay === '') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['avgKmPerDay'],
-        message: 'Informe a média rodada por dia para calcular o aluguel por km',
-      });
-    }
-  });
+export const vehicleSchema = z.object({
+  name: z.string().trim().min(1, 'Dê um nome ao veículo'),
+  type: z.enum(['car', 'moto']),
+  ownership: z.enum(['own', 'rented']),
+  fuelType: z.enum(['gasoline', 'ethanol', 'cng', 'electric']),
+  kmPerUnit: optionalNum({ gt: 0, max: 200 }),
+  fuelPrice: optionalNum({ gt: 0, max: 100 }),
+  maintenancePerKm: optionalNum({ min: 0, max: 10 }),
+  depreciationPerKm: optionalNum({ min: 0, max: 10 }),
+  rentalDaily: optionalNum({ min: 0, max: 10000 }),
+  avgKmPerDay: optionalNum({ gt: 0, max: 2000 }),
+});
 
 export type VehicleForm = z.infer<typeof vehicleSchema>;
 
@@ -72,8 +63,9 @@ export function vehicleFormDefaults(type: VehicleType = 'car'): VehicleForm {
   return {
     name: '',
     type,
+    ownership: 'own',
     fuelType: 'gasoline',
-    kmPerUnit: type === 'car' ? '12' : '35',
+    kmPerUnit: '',
     fuelPrice: '',
     maintenancePerKm: '',
     depreciationPerKm: '',
@@ -86,6 +78,7 @@ export function vehicleToForm(v: Vehicle): VehicleForm {
   return {
     name: v.name,
     type: v.type,
+    ownership: v.rentalDaily != null ? 'rented' : 'own',
     fuelType: v.fuelType,
     kmPerUnit: show(v.kmPerUnit),
     fuelPrice: show(v.fuelPrice),
@@ -97,17 +90,20 @@ export function vehicleToForm(v: Vehicle): VehicleForm {
 }
 
 export function formToVehicleInput(f: VehicleForm): VehicleInput {
-  const rentalDaily = toOptionalNum(f.rentalDaily) ?? null;
-  const avgKmPerDay = toOptionalNum(f.avgKmPerDay) ?? null;
+  const type = f.type as VehicleType;
+  const fuelType = f.fuelType as FuelType;
+  const rented = f.ownership === 'rented';
+  const rentalDaily = rented ? (toOptionalNum(f.rentalDaily) ?? 0) : null;
+  const avgKmPerDay = rented ? (toOptionalNum(f.avgKmPerDay) ?? null) : null;
   return {
     name: f.name.trim(),
-    type: f.type as VehicleType,
-    fuelType: f.fuelType as FuelType,
-    kmPerUnit: toNum(f.kmPerUnit),
-    fuelPrice: toNum(f.fuelPrice),
+    type,
+    fuelType,
+    kmPerUnit: toOptionalNum(f.kmPerUnit) ?? DEFAULT_VEHICLE[type].kmPerUnit,
+    fuelPrice: toOptionalNum(f.fuelPrice) ?? DEFAULT_FUEL_PRICE[fuelType],
     maintenancePerKm: toOptionalNum(f.maintenancePerKm) ?? 0,
     depreciationPerKm: toOptionalNum(f.depreciationPerKm) ?? 0,
-    rentalPerKm: rentalPerKm(rentalDaily ?? 0, avgKmPerDay ?? 0),
+    rentalPerKm: rentalPerKm(rentalDaily ?? 0, avgKmPerDay ?? DEFAULT_VEHICLE[type].kmPerDay),
     rentalDaily,
     avgKmPerDay,
   };

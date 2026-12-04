@@ -1,4 +1,4 @@
-import { DEFAULT_RULES } from '@/core/rules';
+import { DEFAULT_FUEL_PRICE, DEFAULT_RULES, DEFAULT_VEHICLE } from '@/core/rules';
 
 import {
   formToOffer,
@@ -25,17 +25,27 @@ describe('vehicleSchema', () => {
     expect(r.success).toBe(false);
   });
 
-  it('exige km/dia quando há aluguel', () => {
-    const r = vehicleSchema.safeParse({ ...valid, rentalDaily: '150' });
-    expect(r.success).toBe(false);
-    expect(r.error?.issues[0]?.path).toEqual(['avgKmPerDay']);
+  it('só nome e tipo bastam: consumo e preço usam médias', () => {
+    const input = formToVehicleInput({ ...vehicleFormDefaults('moto'), name: 'CG 160' });
+    expect(input.kmPerUnit).toBe(DEFAULT_VEHICLE.moto.kmPerUnit);
+    expect(input.fuelPrice).toBe(DEFAULT_FUEL_PRICE.gasoline);
+    expect(input.rentalDaily).toBeNull();
+    expect(input.rentalPerKm).toBe(0);
   });
 
   it('converte aluguel diário em R$/km', () => {
-    const input = formToVehicleInput({ ...valid, rentalDaily: '150', avgKmPerDay: '250' });
+    const rented = { ...valid, ownership: 'rented' as const, rentalDaily: '150' };
+    const input = formToVehicleInput({ ...rented, avgKmPerDay: '250' });
     expect(input.rentalPerKm).toBeCloseTo(0.6);
     expect(input.fuelPrice).toBeCloseTo(6.29);
     expect(input.maintenancePerKm).toBe(0);
+    expect(formToVehicleInput(rented).rentalPerKm).toBeCloseTo(150 / DEFAULT_VEHICLE.car.kmPerDay);
+  });
+
+  it('próprio ignora diária; alugado sem diária guarda 0', () => {
+    expect(formToVehicleInput({ ...valid, rentalDaily: '150' }).rentalDaily).toBeNull();
+    const input = formToVehicleInput({ ...valid, ownership: 'rented' });
+    expect(input.rentalDaily).toBe(0);
   });
 });
 
