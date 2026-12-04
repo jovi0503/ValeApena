@@ -39,6 +39,8 @@ class RideReaderModule : Module() {
 
     Function("clearDumps") { DumpStore.clear(context) }
 
+    AsyncFunction("exportDumps") { DumpStore.export(context) }
+
     Function("syncConfig") { json: String? -> ConfigCache.save(context, json) }
 
     Function("readOffers") { OfferQueue.read(context) }

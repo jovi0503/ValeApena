@@ -1,4 +1,4 @@
-import { Play, Trash2 } from 'lucide-react-native';
+import { Download, Play, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 
@@ -58,6 +58,19 @@ export default function RealtimeScreen() {
       return;
     }
     setSample((sample + 1) % SAMPLE_OFFERS.length);
+  };
+
+  const exportDumps = async () => {
+    try {
+      const path = await reader.exportDumps();
+      if (path) {
+        Alert.alert('Capturas exportadas', `Arquivo salvo em ${path}.`);
+      } else {
+        Alert.alert('Nada para exportar', 'Ainda não há capturas gravadas.');
+      }
+    } catch {
+      Alert.alert('Não deu para exportar', 'Tente de novo.');
+    }
   };
 
   const clear = () =>
@@ -120,7 +133,10 @@ export default function RealtimeScreen() {
           <AppText color={colors.danger}>Limite de 20 MB atingido; apague para continuar.</AppText>
         ) : null}
         {dumps.count > 0 ? (
-          <Button title="Apagar capturas" icon={Trash2} variant="secondary" onPress={clear} />
+          <>
+            <Button title="Exportar capturas" icon={Download} onPress={() => void exportDumps()} />
+            <Button title="Apagar capturas" icon={Trash2} variant="secondary" onPress={clear} />
+          </>
         ) : null}
       </Card>
 

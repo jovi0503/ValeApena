@@ -1,7 +1,14 @@
 package expo.modules.ridereader
 
+import android.content.ContentValues
 import android.content.Context
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 object DumpStore {
   private const val PREFS = "ride_reader"
@@ -34,6 +41,28 @@ object DumpStore {
       "bytes" to bytes.toDouble(),
       "full" to (bytes >= MAX_BYTES),
     )
+  }
+
+  @Synchronized
+  fun export(c: Context): String? {
+    val src = file(c)
+    if (!src.exists() || src.length() == 0L) return null
+    val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+    val name = "valeapena-capturas-$stamp.jsonl"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      val values = ContentValues().apply {
+        put(MediaStore.Downloads.DISPLAY_NAME, name)
+        put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+      }
+      val uri = c.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+      c.contentResolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } } ?: return null
+      return "Downloads/$name"
+    }
+    val dir = c.getExternalFilesDir(null) ?: return null
+    val dest = File(dir, name)
+    src.copyTo(dest, overwrite = true)
+    return dest.absolutePath
   }
 
   @Synchronized

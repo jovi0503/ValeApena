@@ -9,6 +9,7 @@ type RideReaderModule = {
   setDebugMode(on: boolean): void;
   getDumpStats(): DumpStats;
   clearDumps(): void;
+  exportDumps(): Promise<string | null>;
   syncConfig(json: string | null): void;
   simulateOffer(json: string): boolean;
   readOffers(): string;

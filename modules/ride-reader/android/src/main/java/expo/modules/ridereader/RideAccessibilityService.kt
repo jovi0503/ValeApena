@@ -48,6 +48,7 @@ class RideAccessibilityService : AccessibilityService() {
         false
       } else {
         overlay?.show(evaluated)
+        Log.i(TAG, "card exibido: ${evaluated.size} oferta(s)")
         true
       }
     } catch (t: Throwable) {
@@ -68,8 +69,25 @@ class RideAccessibilityService : AccessibilityService() {
   private fun capture() {
     pending = false
     try {
-      val roots = windows.mapNotNull { it.root }.filter { it.packageName?.toString() in PACKAGES }
-      if (roots.isEmpty()) return
+      val allRoots = windows.mapNotNull { it.root }
+      val roots = allRoots.filter { it.packageName?.toString() in PACKAGES }
+      if (roots.isEmpty()) {
+        val seen = allRoots.map { it.packageName?.toString() ?: "?" }.distinct()
+        Log.i(TAG, "evento ${AccessibilityEvent.eventTypeToString(lastEventType)} sem janela da Uber; janelas=$seen")
+        if (DumpStore.isDebug(this) && seen.joinToString() != lastSignature) {
+          lastSignature = seen.joinToString()
+          DumpStore.append(
+            this,
+            JSONObject()
+              .put("at", System.currentTimeMillis())
+              .put("event", AccessibilityEvent.eventTypeToString(lastEventType))
+              .put("noUberWindow", true)
+              .put("windows", JSONArray(seen))
+              .toString(),
+          )
+        }
+        return
+      }
 
       val nodes = JSONArray()
       var total = 0
@@ -94,7 +112,9 @@ class RideAccessibilityService : AccessibilityService() {
         DumpStore.append(this, entry.toString())
       }
 
-      onScreen(UberParser.parse(texts), total)
+      val offers = UberParser.parse(texts)
+      Log.i(TAG, "tela uber: janelas=${roots.size} nós=$total textos=${texts.size} ofertas=${offers.size} amostra=${texts.take(12)}")
+      onScreen(offers, total)
     } catch (t: Throwable) {
       Log.w(TAG, "captura falhou", t)
     }
@@ -103,6 +123,7 @@ class RideAccessibilityService : AccessibilityService() {
   private fun onScreen(offers: List<Offer>, totalNodes: Int) {
     if (offers.isEmpty()) {
       if (lastOffersKey != null && totalNodes > MIN_NODES_TO_HIDE) {
+        Log.i(TAG, "oferta saiu da tela; escondendo card")
         overlay?.hide()
         lastOffersKey = null
       }
