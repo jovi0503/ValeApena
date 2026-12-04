@@ -41,6 +41,10 @@ class RideReaderModule : Module() {
 
     Function("syncConfig") { json: String? -> ConfigCache.save(context, json) }
 
+    Function("readOffers") { OfferQueue.read(context) }
+
+    Function("removeOffers") { count: Int -> OfferQueue.remove(context, count) }
+
     Function("simulateOffer") { json: String ->
       val service = RideAccessibilityService.instance ?: return@Function false
       service.onOffer(ConfigCache.parseOffer(JSONObject(json)))

@@ -2,6 +2,8 @@ import type { Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
+import { clearLocalData, syncNow } from '@/services/sync';
+import { useConfigStore } from '@/stores/config';
 
 type AuthState = {
   initialized: boolean;
@@ -11,7 +13,7 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string, name: string) => Promise<string | null>;
   resetPassword: (email: string) => Promise<string | null>;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<string | null>;
   deleteAccount: () => Promise<string | null>;
 };
 
@@ -59,7 +61,12 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   signOut: async () => {
+    if (!(await syncNow())) {
+      return 'Não deu para enviar seus dados ao servidor. Verifique a conexão e tente de novo.';
+    }
     await supabase?.auth.signOut();
+    await clearAndReload();
+    return null;
   },
 
   deleteAccount: async () => {
@@ -67,6 +74,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
     if (error) return translateError(error.message);
     await supabase.auth.signOut();
+    await clearAndReload();
     return null;
   },
 }));
+
+async function clearAndReload() {
+  await clearLocalData();
+  await useConfigStore.getState().load();
+}

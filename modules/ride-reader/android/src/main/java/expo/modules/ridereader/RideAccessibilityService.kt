@@ -19,6 +19,7 @@ class RideAccessibilityService : AccessibilityService() {
   private var overlay: OverlayController? = null
   private var lastOffersKey: String? = null
   private var lastShownAt = 0L
+  private val savedAt = mutableMapOf<String, Long>()
 
   override fun onServiceConnected() {
     overlay = OverlayController(this)
@@ -108,11 +109,24 @@ class RideAccessibilityService : AccessibilityService() {
       return
     }
     val now = SystemClock.elapsedRealtime()
-    val key = offers.joinToString(";") { "${it.price}|${it.pickupKm}|${it.pickupMin}|${it.tripKm}|${it.tripMin}" }
+    save(offers, now)
+    val key = offers.joinToString(";", transform = ::offerKey)
     if (key == lastOffersKey && now - lastShownAt < DEDUPE_MS) return
     if (show(offers)) {
       lastOffersKey = key
       lastShownAt = now
+    }
+  }
+
+  private fun offerKey(o: Offer) = "${o.price}|${o.pickupKm}|${o.pickupMin}|${o.tripKm}|${o.tripMin}"
+
+  private fun save(offers: List<Offer>, now: Long) {
+    savedAt.entries.removeAll { now - it.value > SAVE_DEDUPE_MS }
+    val fresh = offers.filter { savedAt.put(offerKey(it), now) == null }
+    try {
+      OfferQueue.add(this, fresh)
+    } catch (t: Throwable) {
+      Log.w(TAG, "salvar oferta falhou", t)
     }
   }
 
@@ -143,6 +157,7 @@ class RideAccessibilityService : AccessibilityService() {
     private const val TAG = "RideReader"
     private const val CAPTURE_DELAY_MS = 250L
     private const val DEDUPE_MS = 20_000L
+    private const val SAVE_DEDUPE_MS = 10 * 60_000L
     private const val MIN_NODES_TO_HIDE = 20
     val PACKAGES = setOf("com.ubercab.driver")
 

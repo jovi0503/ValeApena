@@ -27,6 +27,11 @@ export default function SettingsScreen() {
   const [name, setName] = useState(displayName);
   const [nameSaved, setNameSaved] = useState(false);
 
+  const handleSignOut = async () => {
+    const error = await signOut();
+    if (error) Alert.alert('Não foi possível sair', error);
+  };
+
   const confirmDelete = () =>
     Alert.alert(
       'Excluir conta?',
@@ -106,7 +111,7 @@ export default function SettingsScreen() {
         ) : (
           <>
             <AppText muted>{session?.user.email}</AppText>
-            <Button title="Sair" icon={LogOut} variant="secondary" onPress={signOut} />
+            <Button title="Sair" icon={LogOut} variant="secondary" onPress={handleSignOut} />
             <Button
               title="Excluir conta e dados"
               icon={Trash2}

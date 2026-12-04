@@ -28,7 +28,7 @@ export function OfferListItem({ offer }: { offer: OfferRecord }) {
   return (
     <Link href={{ pathname: '/offer/[id]', params: { id: offer.id } }} asChild>
       <Pressable
-        style={[styles.item, { borderLeftColor: colors.traffic[offer.color] }]}
+        style={StyleSheet.flatten([styles.item, { borderLeftColor: colors.traffic[offer.color] }])}
         accessibilityRole="button"
         accessibilityLabel={`${platformLabel[offer.platform]}, ${formatDateTime(offer.detectedAt)}, ${formatCurrency(offer.finalPrice ?? offer.price)}, ${statusLabel[offer.status]}`}
       >

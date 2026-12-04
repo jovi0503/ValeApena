@@ -11,10 +11,11 @@ import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppBackground, AppText, Button, GlassHeader, GlassTabBar } from '@/components';
+import { syncNow } from '@/services/sync';
 import { useAuthStore } from '@/stores/auth';
 import { useConfigStore } from '@/stores/config';
 import { usePreferencesStore } from '@/stores/preferences';
@@ -57,10 +58,25 @@ export default function RootLayout() {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
+  const [syncedKey, setSyncedKey] = useState<string>();
+  const syncKey = localMode ? 'local' : session?.user.id;
 
   useEffect(() => {
     Promise.all([init(), load(), loadPreferences()]).catch((e: unknown) => setError(String(e)));
   }, [init, load, loadPreferences, attempt]);
+
+  useEffect(() => {
+    if (!syncKey || !loaded) return;
+    const run = () =>
+      syncNow()
+        .then(() => load())
+        .catch((e: unknown) => console.warn(e));
+    void run().finally(() => setSyncedKey(syncKey));
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'inactive') void run();
+    });
+    return () => sub.remove();
+  }, [syncKey, loaded, load]);
 
   const ready = initialized && loaded && preferencesLoaded && (fontsLoaded || fontError !== null);
 
@@ -87,6 +103,15 @@ export default function RootLayout() {
 
   const signedIn = localMode || session !== null;
   const configured = vehicles.some((v) => v.isActive) && ruleSets.some((r) => r.isActive);
+
+  if (syncKey && syncedKey !== syncKey && !configured) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.primary} />
+        <AppText muted>Buscando seus dados…</AppText>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaProvider>

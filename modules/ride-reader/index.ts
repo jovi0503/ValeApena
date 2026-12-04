@@ -11,6 +11,21 @@ type RideReaderModule = {
   clearDumps(): void;
   syncConfig(json: string | null): void;
   simulateOffer(json: string): boolean;
+  readOffers(): string;
+  removeOffers(count: number): void;
+};
+
+export type QueuedOffer = {
+  id: string;
+  detectedAt: number;
+  platform: 'uber' | '99';
+  price: number;
+  pickupKm: number;
+  pickupMin: number;
+  tripKm: number;
+  tripMin: number;
+  passengerRating?: number;
+  destinationText?: string;
 };
 
 export const RideReader = requireOptionalNativeModule<RideReaderModule>('RideReader');

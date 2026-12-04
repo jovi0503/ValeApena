@@ -78,6 +78,11 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
 - **Modo debug (RF21)**: grava os textos em `files/ride-reader/dumps.jsonl` (interno do app) até 20 MB.
   Hoje sai por `adb shell run-as com.valeapena.app cat files/ride-reader/dumps.jsonl` (só build debug).
 - **Forçar a parada do app desliga a Acessibilidade** (visto no emulador). Atualizar o app não desliga.
+- **Histórico das ofertas lidas**: o serviço grava cada oferta nova em `files/ride-reader/offers.jsonl`
+  (a mesma oferta não entra de novo por 10 min) e o app importa a fila a cada sincronização, avaliando
+  com o veículo e as regras ativos. Entram como origem `auto` e status `expired` ("Expirada"), porque o
+  app não sabe se o motorista aceitou na Uber; ele marca "Aceita" no detalhe. O id é gerado no celular,
+  então importar duas vezes não duplica. Ofertas simuladas não entram.
 
 Limitações conhecidas:
 
@@ -85,7 +90,7 @@ Limitações conhecidas:
 - Corridas de 1 h ou mais devem vir como "1 h 5 min"; o parser ainda não trata.
 - Consumo padrão do veículo é só por tipo; etanol, GNV e elétrico usam o da gasolina até o motorista
   ajustar.
-- Ofertas lidas ainda não vão para o histórico.
+- Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
 
 ## Desvios técnicos
 
@@ -102,8 +107,17 @@ Limitações conhecidas:
 - **`vehicles.rental_daily` e `vehicles.avg_km_per_day`**: novos campos para guardar a entrada do RF05
   (`rental_per_km` continua sendo o valor usado no cálculo).
 - **`offers.main_reason`**: guardado para mostrar no histórico sem recalcular.
-- **`updated_at` / `deleted_at`** em vehicles, rule_sets e offers: base para o sync (fase 3);
-  exclusões são lógicas.
+- **`updated_at` / `deleted_at`** em vehicles, rule_sets e offers: base para o sync; exclusões são
+  lógicas.
+- **Sincronização (RF32)**, em `src/services/sync.ts`: roda ao abrir o app, ao voltar para ele e ao ir
+  para segundo plano. Puxa o que mudou no servidor desde o último `updated_at` visto (cursor no
+  kv-store) e envia as linhas com `synced = 0`. Conflito: vence o `updated_at` mais recente. Depois de
+  puxar, deixa um só veículo ativo (e uma regra ativa por escopo), o mais recente, para respeitar os
+  índices únicos do servidor; o envio manda os inativos primeiro pelo mesmo motivo.
+- **Aparelho novo ou depois do logout**: sem veículo ativo, o app espera a primeira sincronização antes
+  de decidir se mostra o onboarding. Com veículo, sincroniza em segundo plano.
+- **Sair da conta** envia o que falta e apaga os dados locais; sem conexão, não sai (para não perder
+  dados). Excluir a conta também apaga os dados locais.
 - **Exclusão de conta (RF03)**: Edge Function `delete-account` (precisa da service role, que nunca vai no app).
 - **Modo local**: sem `.env.local` o app pula o login e funciona só com SQLite.
 - **Regras por plataforma (RF14)**: uma regra ativa por escopo (Uber / 99 / ambas); a específica da

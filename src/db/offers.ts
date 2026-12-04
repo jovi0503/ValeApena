@@ -60,14 +60,15 @@ export type NewOffer = {
   status: OfferStatus;
   vehicleId: string | null;
   detectedAt?: string;
+  id?: string;
 };
 
 export async function insertOffer(o: NewOffer): Promise<string> {
   const db = await getDb();
-  const id = randomUUID();
+  const id = o.id ?? randomUUID();
   const now = nowIso();
   await db.runAsync(
-    `INSERT INTO offers (id, platform, source, detected_at, price, pickup_km, pickup_min, trip_km,
+    `INSERT OR IGNORE INTO offers (id, platform, source, detected_at, price, pickup_km, pickup_min, trip_km,
        trip_min, passenger_rating, destination_text, vehicle_id, cost_per_km, per_km, per_hour,
        profit, color, main_reason, status, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
