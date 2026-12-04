@@ -36,5 +36,7 @@ coverage/
 # módulos nativos locais
 modules/*/android/build/
 modules/*/android/.cxx/
+.gradle/
+local.properties
 
 supabase/.temp/
