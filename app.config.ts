@@ -31,6 +31,12 @@ const config: ExpoConfig = {
   experiments: {
     typedRoutes: true,
   },
+  owner: 'joao050304',
+  extra: {
+    eas: {
+      projectId: 'a73d6e7b-0a7e-4c48-80b2-b8c0f740521a',
+    },
+  },
 };
 
 export default config;
