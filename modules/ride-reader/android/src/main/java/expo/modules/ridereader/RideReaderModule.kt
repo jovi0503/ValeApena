@@ -1,0 +1,50 @@
+package expo.modules.ridereader
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
+import org.json.JSONObject
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+class RideReaderModule : Module() {
+  private val context: Context
+    get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  override fun definition() = ModuleDefinition {
+    Name("RideReader")
+
+    Function("isAccessibilityEnabled") {
+      val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+      am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any {
+        val s = it.resolveInfo.serviceInfo
+        s.packageName == context.packageName && s.name == RideAccessibilityService::class.java.name
+      }
+    }
+
+    Function("openAccessibilitySettings") {
+      context.startActivity(
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    }
+
+    Function("isDebugMode") { DumpStore.isDebug(context) }
+
+    Function("setDebugMode") { on: Boolean -> DumpStore.setDebug(context, on) }
+
+    Function("getDumpStats") { DumpStore.stats(context) }
+
+    Function("clearDumps") { DumpStore.clear(context) }
+
+    Function("syncConfig") { json: String? -> ConfigCache.save(context, json) }
+
+    Function("simulateOffer") { json: String ->
+      val service = RideAccessibilityService.instance ?: return@Function false
+      service.onOffer(ConfigCache.parseOffer(JSONObject(json)))
+      true
+    }
+  }
+}

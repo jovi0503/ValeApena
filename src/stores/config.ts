@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 
+import { RideReader } from '../../modules/ride-reader';
+
 import { evaluate } from '@/core/evaluate';
 import { pickRuleSet } from '@/core/rules';
-import type { Evaluation, Offer } from '@/core/types';
+import type { Evaluation, Offer, Platform } from '@/core/types';
 import type { RuleSet, RuleSetInput, Vehicle, VehicleInput } from '@/db/models';
 import { toVehicleCosts } from '@/db/models';
 import * as ruleRepo from '@/db/ruleSets';
@@ -42,6 +44,7 @@ export const useConfigStore = create<ConfigState>((set, get) => {
         ruleRepo.listRuleSets(),
       ]);
       set({ vehicles, ruleSets, loaded: true });
+      syncNativeConfig(vehicles, ruleSets);
     },
 
     saveVehicle: withReload(vehicleRepo.saveVehicle),
@@ -53,6 +56,20 @@ export const useConfigStore = create<ConfigState>((set, get) => {
     deleteRuleSet: withReload(ruleRepo.deleteRuleSet),
   };
 });
+
+function syncNativeConfig(vehicles: Vehicle[], ruleSets: RuleSet[]) {
+  if (!RideReader) return;
+  const vehicle = vehicles.find((v) => v.isActive);
+  const rules = (p: Platform) => pickRuleSet(ruleSets, p) ?? null;
+  RideReader.syncConfig(
+    vehicle
+      ? JSON.stringify({
+          vehicle: toVehicleCosts(vehicle),
+          rules: { uber: rules('uber'), '99': rules('99') },
+        })
+      : null,
+  );
+}
 
 export const selectActiveVehicle = (s: ConfigState): Vehicle | undefined =>
   s.vehicles.find((v) => v.isActive);

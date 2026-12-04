@@ -11,7 +11,7 @@ import { DarkTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppBackground, AppText, Button, GlassHeader, GlassTabBar } from '@/components';
@@ -21,6 +21,8 @@ import { usePreferencesStore } from '@/stores/preferences';
 import { colors, spacing } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
+
+const BlurTarget = Platform.OS === 'android' && Platform.Version < 31 ? View : BlurTargetView;
 
 const navigationTheme: Theme = {
   ...DarkTheme,
@@ -91,7 +93,7 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <StatusBar style="light" />
         <View style={styles.root}>
-          <BlurTargetView ref={blurTarget} style={StyleSheet.absoluteFill}>
+          <BlurTarget ref={blurTarget} style={StyleSheet.absoluteFill}>
             <AppBackground />
             <Stack screenOptions={stackOptions}>
               <Stack.Protected guard={!signedIn}>
@@ -105,9 +107,10 @@ export default function RootLayout() {
                 <Stack.Screen name="offer/[id]" />
                 <Stack.Screen name="vehicles/[id]" />
                 <Stack.Screen name="rule-sets/[id]" />
+                <Stack.Screen name="realtime" />
               </Stack.Protected>
             </Stack>
-          </BlurTargetView>
+          </BlurTarget>
           <GlassHeader target={blurTarget} />
           <GlassTabBar target={blurTarget} />
         </View>

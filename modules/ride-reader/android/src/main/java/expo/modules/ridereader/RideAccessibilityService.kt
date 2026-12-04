@@ -1,0 +1,153 @@
+package expo.modules.ridereader
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import org.json.JSONArray
+import org.json.JSONObject
+
+class RideAccessibilityService : AccessibilityService() {
+  private val handler = Handler(Looper.getMainLooper())
+  private var pending = false
+  private var lastEventType = 0
+  private var lastSignature = ""
+  private var overlay: OverlayController? = null
+  private var lastOffersKey: String? = null
+  private var lastShownAt = 0L
+
+  override fun onServiceConnected() {
+    overlay = OverlayController(this)
+    instance = this
+  }
+
+  override fun onDestroy() {
+    instance = null
+    overlay?.hide()
+    overlay = null
+    super.onDestroy()
+  }
+
+  fun onOffer(offer: Offer) {
+    handler.post { show(listOf(offer)) }
+  }
+
+  private fun show(offers: List<Offer>): Boolean {
+    return try {
+      val config = ConfigCache.load(this)
+      val evaluated = offers.mapNotNull { o ->
+        config?.rules?.get(o.platform)?.let { o to Evaluator.evaluate(o, config.vehicle, it) }
+      }
+      if (evaluated.isEmpty()) {
+        Log.w(TAG, "sem veículo/regras em cache; abra o app")
+        false
+      } else {
+        overlay?.show(evaluated)
+        true
+      }
+    } catch (t: Throwable) {
+      Log.w(TAG, "avaliação falhou", t)
+      false
+    }
+  }
+
+  override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+    if (event == null || pending) return
+    lastEventType = event.eventType
+    pending = true
+    handler.postDelayed(::capture, CAPTURE_DELAY_MS)
+  }
+
+  override fun onInterrupt() = Unit
+
+  private fun capture() {
+    pending = false
+    try {
+      val roots = windows.mapNotNull { it.root }.filter { it.packageName?.toString() in PACKAGES }
+      if (roots.isEmpty()) return
+
+      val nodes = JSONArray()
+      var total = 0
+      roots.forEachIndexed { w, root -> total += walk(root, 0, w, nodes) }
+
+      val texts = (0 until nodes.length()).map {
+        val n = nodes.getJSONObject(it)
+        n.optString("text").ifEmpty { n.optString("desc") }
+      }
+      val signature = texts.joinToString("\n")
+      if (signature == lastSignature) return
+      lastSignature = signature
+
+      if (DumpStore.isDebug(this)) {
+        val entry = JSONObject()
+          .put("at", System.currentTimeMillis())
+          .put("pkg", roots[0].packageName)
+          .put("event", AccessibilityEvent.eventTypeToString(lastEventType))
+          .put("parser", UberParser.VERSION)
+          .put("totalNodes", total)
+          .put("nodes", nodes)
+        DumpStore.append(this, entry.toString())
+      }
+
+      onScreen(UberParser.parse(texts), total)
+    } catch (t: Throwable) {
+      Log.w(TAG, "captura falhou", t)
+    }
+  }
+
+  private fun onScreen(offers: List<Offer>, totalNodes: Int) {
+    if (offers.isEmpty()) {
+      if (lastOffersKey != null && totalNodes > MIN_NODES_TO_HIDE) {
+        overlay?.hide()
+        lastOffersKey = null
+      }
+      return
+    }
+    val now = SystemClock.elapsedRealtime()
+    val key = offers.joinToString(";") { "${it.price}|${it.pickupKm}|${it.pickupMin}|${it.tripKm}|${it.tripMin}" }
+    if (key == lastOffersKey && now - lastShownAt < DEDUPE_MS) return
+    if (show(offers)) {
+      lastOffersKey = key
+      lastShownAt = now
+    }
+  }
+
+  private fun walk(node: AccessibilityNodeInfo, depth: Int, window: Int, out: JSONArray): Int {
+    var count = 1
+    val text = node.text?.toString()
+    val desc = node.contentDescription?.toString()
+    if (!text.isNullOrBlank() || !desc.isNullOrBlank()) {
+      val r = Rect().also(node::getBoundsInScreen)
+      out.put(
+        JSONObject()
+          .put("w", window)
+          .put("d", depth)
+          .put("text", text)
+          .put("desc", desc)
+          .put("id", node.viewIdResourceName)
+          .put("cls", node.className)
+          .put("b", "${r.left},${r.top},${r.right},${r.bottom}"),
+      )
+    }
+    for (i in 0 until node.childCount) {
+      node.getChild(i)?.let { count += walk(it, depth + 1, window, out) }
+    }
+    return count
+  }
+
+  companion object {
+    private const val TAG = "RideReader"
+    private const val CAPTURE_DELAY_MS = 250L
+    private const val DEDUPE_MS = 20_000L
+    private const val MIN_NODES_TO_HIDE = 20
+    val PACKAGES = setOf("com.ubercab.driver")
+
+    @Volatile
+    var instance: RideAccessibilityService? = null
+      private set
+  }
+}

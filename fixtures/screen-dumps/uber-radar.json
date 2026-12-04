@@ -1,0 +1,187 @@
+{
+  "description": "Textos reais da Uber Driver (acessibilidade), endereços trocados por genéricos. Usado por UberParserTest.kt. texts = nós com texto, na ordem da árvore.",
+  "app": "com.ubercab.driver",
+  "capturedAt": "2026-12-04",
+  "cases": [
+    {
+      "id": "radar_one_offer",
+      "description": "Radar com uma oferta e selo Verificado",
+      "capture": 37,
+      "texts": [
+        "Radar de Viagens",
+        "2",
+        "Moto",
+        "R$ 8,07",
+        "4 min • 1.1 km",
+        "Endereço 1, Bairro, Salvador",
+        "4,96 (1716)",
+        "Verificado",
+        "10 minutos • 4.8 km",
+        "Endereço 2, Bairro, Salvador",
+        "Tenho interesse"
+      ],
+      "expected": [
+        {
+          "price": 8.07,
+          "pickupMin": 4,
+          "pickupKm": 1.1,
+          "tripMin": 10,
+          "tripKm": 4.8,
+          "passengerRating": 4.96,
+          "destinationText": "Endereço 2, Bairro, Salvador"
+        }
+      ]
+    },
+    {
+      "id": "radar_one_offer_b",
+      "description": "Radar com uma oferta (janela recém-aberta)",
+      "capture": 47,
+      "texts": [
+        "Radar de Viagens",
+        "1",
+        "Moto",
+        "R$ 10,09",
+        "7 min • 2.1 km",
+        "Endereço 1, Bairro, Salvador",
+        "4,75 (158)",
+        "9 minutos • 5.7 km",
+        "Endereço 2, Bairro, Salvador",
+        "Tenho interesse"
+      ],
+      "expected": [
+        {
+          "price": 10.09,
+          "pickupMin": 7,
+          "pickupKm": 2.1,
+          "tripMin": 9,
+          "tripKm": 5.7,
+          "passengerRating": 4.75,
+          "destinationText": "Endereço 2, Bairro, Salvador"
+        }
+      ]
+    },
+    {
+      "id": "radar_two_offers_with_map",
+      "description": "Duas ofertas na lista, com marcadores de dinâmico do mapa antes",
+      "capture": 63,
+      "texts": [
+        "+R$ 2,75",
+        "+R$ 1,50",
+        "+R$ 1,50",
+        "+R$ 2,25",
+        "1-3 min",
+        "1-2 min",
+        "1 min",
+        "1 min",
+        "Moto",
+        "R$ 10,01",
+        "8 min • 4.1 km",
+        "Endereço 1, Bairro, Salvador",
+        "4,81 (54)",
+        "9 minutos • 3.8 km",
+        "Endereço 2, Bairro, Salvador",
+        "Tenho interesse",
+        "Moto",
+        "R$ 14,01",
+        "8 min • 4.1 km",
+        "Endereço 3, Bairro, Salvador",
+        "4,81 (539)",
+        "11 minutos • 6.4 km",
+        "Endereço 4, Bairro, Salvador",
+        "Tenho interesse",
+        "Voltar",
+        "Radar de viagens"
+      ],
+      "expected": [
+        {
+          "price": 10.01,
+          "pickupMin": 8,
+          "pickupKm": 4.1,
+          "tripMin": 9,
+          "tripKm": 3.8,
+          "passengerRating": 4.81,
+          "destinationText": "Endereço 2, Bairro, Salvador"
+        },
+        {
+          "price": 14.01,
+          "pickupMin": 8,
+          "pickupKm": 4.1,
+          "tripMin": 11,
+          "tripKm": 6.4,
+          "passengerRating": 4.81,
+          "destinationText": "Endereço 4, Bairro, Salvador"
+        }
+      ]
+    },
+    {
+      "id": "home_map_no_offer",
+      "description": "Tela inicial: ganhos R$ 0,00 e marcadores do mapa, sem oferta",
+      "capture": 33,
+      "texts": [
+        "Página inicial",
+        "R$ 0,00",
+        "HOJE",
+        "Pesquisar locais",
+        "Recursos de segurança",
+        "Não é possível ficar offline",
+        "Preferências",
+        "Procurando viagens",
+        "Recomendado para você",
+        "Conteúdo",
+        "O Passe de ganhos de R$ 350 está ativo",
+        "Endereço 1, Bairro, Salvador",
+        "Endereço 2, Bairro, Salvador",
+        "Veja as próximas promoções",
+        "Ver tempo ao volante",
+        "Registro de viagens",
+        "+R$ 4,25",
+        "+R$ 2,75",
+        "+R$ 1,50",
+        "+R$ 2,25",
+        "+R$ 1,50",
+        "1-3 min",
+        "1-2 min",
+        "1 min",
+        "1 min"
+      ],
+      "expected": []
+    },
+    {
+      "id": "map_markers_only",
+      "description": "Só marcadores de dinâmico (+R$) e tempos (1-3 min)",
+      "capture": 6,
+      "texts": [
+        "Aeroporto de Salvador",
+        "+R$ 5,50",
+        "+R$ 3,50",
+        "+R$ 3,50",
+        "+R$ 3,50",
+        "+R$ 3,25",
+        "+R$ 5,25",
+        "+R$ 2,25",
+        "+R$ 1,50",
+        "+R$ 2,25",
+        "+R$ 2",
+        "+R$ 1",
+        "1-3 min",
+        "+R$ 2",
+        "1-2 min",
+        "1-2 min",
+        "1 min",
+        "Vamos lá",
+        "Voltar",
+        "Lista de verificação de segurança para motos",
+        "Siga estas dicas de especialistas em segurança no trânsito antes de circular.",
+        "* Obrigatório",
+        "Mostrar informações",
+        "* Use roupas de proteção",
+        "* Colocar o telefone no suporte",
+        "* Verifique a moto",
+        "* Usar capacete",
+        "* Oferecer capacete",
+        "* Dirija com segurança"
+      ],
+      "expected": []
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import {
   Calculator,
   Car,
   ChartColumn,
+  ChevronRight,
   Clock,
   History,
   Play,
@@ -11,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
@@ -143,30 +144,27 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <Card highlight style={styles.realtime}>
-        <View style={styles.play}>
-          <Play size={20} color={colors.onPrimary} fill={colors.onPrimary} />
-        </View>
-        <View style={styles.flex}>
-          <AppText variant="label">Avaliador em tempo real</AppText>
-          <View style={styles.inline}>
-            <AppText variant="caption" muted>
-              Em breve para
-            </AppText>
-            <PlatformBadge platform="uber" />
-            <AppText variant="caption" muted>
-              e
-            </AppText>
-            <PlatformBadge platform="99" />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/realtime')}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Card highlight style={styles.realtime}>
+          <View style={styles.play}>
+            <Play size={20} color={colors.onPrimary} fill={colors.onPrimary} />
           </View>
-        </View>
-        <Switch
-          value={false}
-          disabled
-          trackColor={{ false: colors.borderStrong, true: colors.primary }}
-          accessibilityLabel="Avaliador em tempo real (disponível em breve)"
-        />
-      </Card>
+          <View style={styles.flex}>
+            <AppText variant="label">Avaliador em tempo real</AppText>
+            <View style={styles.inline}>
+              <AppText variant="caption" muted>
+                Em testes na
+              </AppText>
+              <PlatformBadge platform="uber" />
+            </View>
+          </View>
+          <ChevronRight size={22} color={colors.textMuted} />
+        </Card>
+      </Pressable>
 
       <View style={styles.grid}>
         {shortcuts.map(({ label, icon: Icon, href }) => (
@@ -227,5 +225,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   tilePressed: { borderColor: colors.primary },
+  pressed: { opacity: 0.85 },
   tileLabel: { textAlign: 'center' },
 });
