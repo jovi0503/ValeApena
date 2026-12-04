@@ -38,7 +38,9 @@ documento de escopo (`escopo-avaliador-corridas.md`). Atualizar a cada mudança.
 O Liquid Glass de verdade (refração) só existe no iOS 26; no Android é uma imitação:
 
 - **Híbrido**: desfoque nativo (`expo-blur`, `dimezisBlurViewSdk31Plus`) só no cabeçalho e na
-  barra de abas, onde o conteúdo rola por baixo. Android < 12 recebe só o véu translúcido.
+  barra de abas, onde o conteúdo rola por baixo. Android < 12 recebe só o véu translúcido, e lá o
+  alvo do desfoque é uma `View` comum: com o `BlurTargetView` as telas não eram desenhadas (visto
+  num moto g 5G, Android 11).
 - **Cards, linhas e atalhos**: vidro desenhado (fundo fosco translúcido, reflexo em gradiente
   no topo e borda superior clara). Sem custo de GPU.
 - **Fundo** (`AppBackground`): faixas de luz verde em SVG, fixas atrás de todas as telas.
@@ -49,6 +51,41 @@ O Liquid Glass de verdade (refração) só existe no iOS 26; no Android é uma i
   duas telas sobrepostas.
 - Para desligar: trocar `colors.surface*` por cores opacas em `src/theme` e o `GlassBar` por
   um `View` sólido.
+
+## Avaliador em tempo real (fase 2)
+
+Módulo Expo local em `modules/ride-reader` (Kotlin). Serviço, manifesto e XML de acessibilidade ficam no
+próprio módulo (o manifesto dele é mesclado no do app), então não há config plugin.
+
+- **Overlay com `TYPE_ACCESSIBILITY_OVERLAY`** em vez de `TYPE_APPLICATION_OVERLAY`: uma permissão só
+  (Acessibilidade), sem "sobrepor a outros apps"; o card some junto com o serviço e escapa das
+  permissões extras de Xiaomi/Redmi. Toque fecha; arrastar move e a posição fica salva.
+- **Pacotes lidos (RNF02)**: só `com.ubercab.driver`, no XML de acessibilidade e em
+  `RideAccessibilityService.PACKAGES`. Para a 99 (`com.app99.driver`, confirmado num moto g 5G), somar
+  nos dois lugares.
+- **Leitura**: cada rajada de eventos vira uma leitura após 250 ms; só janelas dos pacotes acima. Falha de
+  leitura é logada e nunca derruba o serviço (RNF09).
+- **`Evaluator.kt`** espelha `src/core/types.ts`, `evaluate.ts` e `format.ts`; os dois passam pelas mesmas
+  fixtures (`EvaluatorTest`). Mudou um, muda o outro.
+- **Configuração**: o app envia veículo e regras ativos (`syncConfig`) a cada `load()` do store; o serviço
+  avalia a partir do cache em SharedPreferences, sem depender do JS.
+- **`UberParser` v1** (Radar de viagens, Uber Moto, Salvador, 04/12/2026): um card começa num `R$ valor`
+  (os `+R$` do mapa de dinâmico ficam de fora) e vai até o próximo; o 1º trecho `min • km` é o embarque, o
+  2º é a corrida, o texto depois do 2º é o destino. Km vem com ponto (`4.1 km`) e preço com vírgula.
+  Fixtures anonimizadas em `fixtures/screen-dumps/uber-radar.json` (`UberParserTest`).
+- **Deduplicação (RF22)**: a mesma lista de ofertas não reaparece por 20 s. **RF27**: o card some quando
+  uma tela "cheia" (mais de 20 nós) da Uber não tem oferta; telas quase vazias de transição não fecham.
+- **Modo debug (RF21)**: grava os textos em `files/ride-reader/dumps.jsonl` (interno do app) até 20 MB.
+  Hoje sai por `adb shell run-as com.valeapena.app cat files/ride-reader/dumps.jsonl` (só build debug).
+- **Forçar a parada do app desliga a Acessibilidade** (visto no emulador). Atualizar o app não desliga.
+
+Limitações conhecidas:
+
+- Oferta direta (tela cheia com "Aceitar") ainda não foi capturada; o parser só conhece o Radar.
+- Corridas de 1 h ou mais devem vir como "1 h 5 min"; o parser ainda não trata.
+- Consumo padrão do veículo é só por tipo; etanol, GNV e elétrico usam o da gasolina até o motorista
+  ajustar.
+- Ofertas lidas ainda não vão para o histórico.
 
 ## Desvios técnicos
 
@@ -75,4 +112,7 @@ O Liquid Glass de verdade (refração) só existe no iOS 26; no Android é uma i
 ## Pendentes de confirmação
 
 - Valores padrão das regras (`src/core/rules.ts`, `DEFAULT_RULES`) — sugestões, não validadas em Salvador.
+- Médias do veículo (`DEFAULT_VEHICLE`, `DEFAULT_FUEL_PRICE`): consumo 12 km/l carro / 35 km/l moto,
+  gasolina R$ 6,30, 200 km/dia carro / 150 moto. O cadastro pede só nome, tipo e próprio/alugado;
+  o resto é opcional e cai nessas médias quando vazio.
 - Pacotes dos apps de motorista (`app_config`): `com.ubercab.driver` e `com.app99.driver` — confirmar no aparelho.
