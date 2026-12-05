@@ -17,6 +17,9 @@ type Row = {
   rental_per_km: number;
   rental_daily: number | null;
   avg_km_per_day: number | null;
+  charge_home_price: number | null;
+  charge_public_price: number | null;
+  charge_home_share: number | null;
   is_active: number;
   updated_at: string;
 };
@@ -33,6 +36,9 @@ const fromRow = (r: Row): Vehicle => ({
   rentalPerKm: r.rental_per_km,
   rentalDaily: r.rental_daily,
   avgKmPerDay: r.avg_km_per_day,
+  chargeHomePrice: r.charge_home_price,
+  chargePublicPrice: r.charge_public_price,
+  chargeHomeShare: r.charge_home_share,
   isActive: toBool(r.is_active),
   updatedAt: r.updated_at,
 });
@@ -59,6 +65,9 @@ export async function saveVehicle(input: VehicleInput, id?: string): Promise<str
     input.rentalPerKm,
     input.rentalDaily,
     input.avgKmPerDay,
+    input.chargeHomePrice,
+    input.chargePublicPrice,
+    input.chargeHomeShare,
     now,
   ];
 
@@ -66,7 +75,8 @@ export async function saveVehicle(input: VehicleInput, id?: string): Promise<str
     await db.runAsync(
       `UPDATE vehicles SET name = ?, type = ?, fuel_type = ?, km_per_unit = ?, fuel_price = ?,
          maintenance_per_km = ?, depreciation_per_km = ?, rental_per_km = ?, rental_daily = ?,
-         avg_km_per_day = ?, updated_at = ?, synced = 0
+         avg_km_per_day = ?, charge_home_price = ?, charge_public_price = ?,
+         charge_home_share = ?, updated_at = ?, synced = 0
        WHERE id = ?`,
       [...values, id],
     );
@@ -79,8 +89,9 @@ export async function saveVehicle(input: VehicleInput, id?: string): Promise<str
   );
   await db.runAsync(
     `INSERT INTO vehicles (name, type, fuel_type, km_per_unit, fuel_price, maintenance_per_km,
-       depreciation_per_km, rental_per_km, rental_daily, avg_km_per_day, updated_at, id, is_active)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       depreciation_per_km, rental_per_km, rental_daily, avg_km_per_day, charge_home_price,
+       charge_public_price, charge_home_share, updated_at, id, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [...values, newId, fromBool((count?.n ?? 0) === 0)],
   );
   return newId;

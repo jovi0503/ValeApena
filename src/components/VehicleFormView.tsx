@@ -9,7 +9,10 @@ import {
   Coins,
   Fuel,
   Gauge,
+  House,
   KeyRound,
+  Percent,
+  PlugZap,
   Route,
   Tag,
   Wrench,
@@ -20,7 +23,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { costPerKm } from '@/core/evaluate';
 import { formatCurrency, formatNumber } from '@/core/format';
-import { DEFAULT_FUEL_PRICE, DEFAULT_VEHICLE } from '@/core/rules';
+import { DEFAULT_CHARGING, DEFAULT_FUEL_PRICE, DEFAULT_VEHICLE } from '@/core/rules';
 import type { FuelType, VehicleType } from '@/core/types';
 import { toVehicleCosts, type VehicleInput } from '@/db/models';
 import { formToVehicleInput, vehicleSchema, type VehicleForm } from '@/forms/schemas';
@@ -176,17 +179,49 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
             icon={Gauge}
             suffix={unit.consumption}
             numeric
-            placeholder={formatNumber(DEFAULT_VEHICLE[type].kmPerUnit, 0)}
+            placeholder={formatNumber(DEFAULT_VEHICLE[type].kmPerUnit[fuelType], 1, true)}
           />
-          <FormFieldRow
-            control={control}
-            name="fuelPrice"
-            label="Preço do combustível"
-            icon={Coins}
-            suffix={unit.price.replace('R$', '')}
-            numeric
-            placeholder={formatNumber(DEFAULT_FUEL_PRICE[fuelType], 2)}
-          />
+          {fuelType === 'electric' ? (
+            <>
+              <FormFieldRow
+                control={control}
+                name="chargeHomePrice"
+                label="Recarga em casa"
+                icon={House}
+                suffix={unit.price.replace('R$', '')}
+                numeric
+                placeholder={formatNumber(DEFAULT_FUEL_PRICE.electric, 2)}
+              />
+              <FormFieldRow
+                control={control}
+                name="chargePublicPrice"
+                label="Recarga na rua"
+                icon={PlugZap}
+                suffix={unit.price.replace('R$', '')}
+                numeric
+                placeholder={formatNumber(DEFAULT_CHARGING.publicPrice, 2)}
+              />
+              <FormFieldRow
+                control={control}
+                name="chargeHomePct"
+                label="Carga feita em casa"
+                icon={Percent}
+                suffix="%"
+                numeric
+                placeholder={formatNumber(DEFAULT_CHARGING.homePct, 0)}
+              />
+            </>
+          ) : (
+            <FormFieldRow
+              control={control}
+              name="fuelPrice"
+              label="Preço do combustível"
+              icon={Coins}
+              suffix={unit.price.replace('R$', '')}
+              numeric
+              placeholder={formatNumber(DEFAULT_FUEL_PRICE[fuelType], 2)}
+            />
+          )}
           <FormFieldRow
             control={control}
             name="maintenancePerKm"

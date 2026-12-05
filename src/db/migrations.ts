@@ -68,4 +68,9 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX offers_detected ON offers (detected_at DESC);
   CREATE INDEX offers_platform_detected ON offers (platform, detected_at);
   `,
+  `
+  ALTER TABLE vehicles ADD COLUMN charge_home_price REAL;
+  ALTER TABLE vehicles ADD COLUMN charge_public_price REAL;
+  ALTER TABLE vehicles ADD COLUMN charge_home_share REAL;
+  `,
 ];

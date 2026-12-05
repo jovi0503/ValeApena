@@ -105,8 +105,6 @@ Limitações conhecidas:
 
 - Oferta direta (tela cheia com "Aceitar") ainda não foi capturada; o parser só conhece o Radar.
 - Corridas de 1 h ou mais devem vir como "1 h 5 min"; o parser ainda não trata.
-- Consumo padrão do veículo é só por tipo; etanol, GNV e elétrico usam o da gasolina até o motorista
-  ajustar.
 - Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
 - Leitura por imagem: o Android pede a permissão de novo a cada vez que ela é ligada e mostra o aviso de
   tela compartilhada. O OCR pode errar um dígito de vez em quando. Ainda não sabemos se o HyperOS ou o
@@ -126,6 +124,10 @@ Limitações conhecidas:
 - **Ordem de `failed`**: avoidDestination, perKm, perHour, profit, rating, pickupKm, pickupMin.
 - **`vehicles.rental_daily` e `vehicles.avg_km_per_day`**: novos campos para guardar a entrada do RF05
   (`rental_per_km` continua sendo o valor usado no cálculo).
+- **Recarga do elétrico**: `vehicles.charge_home_price`, `charge_public_price` e `charge_home_share`
+  (0 a 1) guardam a entrada do formulário, nulos quando vazios ou quando o veículo não é elétrico. O
+  `fuel_price` do elétrico é a média ponderada (casa × % em casa + rua × resto), então o avaliador e o
+  `Evaluator.kt` não mudaram.
 - **`offers.main_reason`**: guardado para mostrar no histórico sem recalcular.
 - **`updated_at` / `deleted_at`** em vehicles, rule_sets e offers: base para o sync; exclusões são
   lógicas.
@@ -146,7 +148,9 @@ Limitações conhecidas:
 ## Pendentes de confirmação
 
 - Valores padrão das regras (`src/core/rules.ts`, `DEFAULT_RULES`) — sugestões, não validadas em Salvador.
-- Médias do veículo (`DEFAULT_VEHICLE`, `DEFAULT_FUEL_PRICE`): consumo 12 km/l carro / 35 km/l moto,
-  gasolina R$ 6,30, 200 km/dia carro / 150 moto. O cadastro pede só nome, tipo e próprio/alugado;
+- Médias do veículo (`DEFAULT_VEHICLE`, `DEFAULT_FUEL_PRICE`, `DEFAULT_CHARGING`): consumo por tipo e
+  combustível (carro: gasolina 12 km/l, etanol 8,5, GNV 13 km/m³, elétrico 6,5 km/kWh; moto: gasolina
+  35, etanol 25, GNV 35, elétrico 30 km/kWh), gasolina R$ 6,30, recarga em casa R$ 1,00/kWh e na rua
+  R$ 2,50/kWh com 80% em casa, 200 km/dia carro / 150 moto. O cadastro pede só nome, tipo e próprio/alugado;
   o resto é opcional e cai nessas médias quando vazio.
 - Pacotes dos apps de motorista (`app_config`): `com.ubercab.driver` e `com.app99.driver` — confirmar no aparelho.

@@ -192,6 +192,7 @@ const styles = StyleSheet.create({
   },
   rowInput: {
     flex: 1,
+    minWidth: 40,
     minHeight: 42,
     fontSize: 16,
     fontFamily: fonts.medium,

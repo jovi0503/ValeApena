@@ -16,6 +16,9 @@ export type Vehicle = {
   fuelType: FuelType;
   kmPerUnit: number;
   fuelPrice: number;
+  chargeHomePrice: number | null;
+  chargePublicPrice: number | null;
+  chargeHomeShare: number | null;
   maintenancePerKm: number;
   depreciationPerKm: number;
   rentalPerKm: number;

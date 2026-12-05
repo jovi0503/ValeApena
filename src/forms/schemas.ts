@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 import { formatNumber, parseDecimal } from '@/core/format';
-import { DEFAULT_FUEL_PRICE, DEFAULT_VEHICLE, rentalPerKm } from '@/core/rules';
+import {
+  chargingPrice,
+  DEFAULT_CHARGING,
+  DEFAULT_FUEL_PRICE,
+  DEFAULT_VEHICLE,
+  rentalPerKm,
+} from '@/core/rules';
 import type { FuelType, Offer, Platform, Rules, VehicleType } from '@/core/types';
 import type { RuleSetInput, Vehicle, VehicleInput } from '@/db/models';
 
@@ -51,6 +57,9 @@ export const vehicleSchema = z.object({
   fuelType: z.enum(['gasoline', 'ethanol', 'cng', 'electric']),
   kmPerUnit: optionalNum({ gt: 0, max: 200 }),
   fuelPrice: optionalNum({ gt: 0, max: 100 }),
+  chargeHomePrice: optionalNum({ gt: 0, max: 20 }),
+  chargePublicPrice: optionalNum({ gt: 0, max: 20 }),
+  chargeHomePct: optionalNum({ min: 0, max: 100 }),
   maintenancePerKm: optionalNum({ min: 0, max: 10 }),
   depreciationPerKm: optionalNum({ min: 0, max: 10 }),
   rentalDaily: optionalNum({ min: 0, max: 10000 }),
@@ -67,6 +76,9 @@ export function vehicleFormDefaults(type: VehicleType = 'car'): VehicleForm {
     fuelType: 'gasoline',
     kmPerUnit: '',
     fuelPrice: '',
+    chargeHomePrice: '',
+    chargePublicPrice: '',
+    chargeHomePct: '',
     maintenancePerKm: '',
     depreciationPerKm: '',
     rentalDaily: '',
@@ -81,7 +93,10 @@ export function vehicleToForm(v: Vehicle): VehicleForm {
     ownership: v.rentalDaily != null ? 'rented' : 'own',
     fuelType: v.fuelType,
     kmPerUnit: show(v.kmPerUnit),
-    fuelPrice: show(v.fuelPrice),
+    fuelPrice: v.fuelType === 'electric' ? '' : show(v.fuelPrice),
+    chargeHomePrice: show(v.chargeHomePrice),
+    chargePublicPrice: show(v.chargePublicPrice),
+    chargeHomePct: v.chargeHomeShare == null ? '' : show(v.chargeHomeShare * 100, 0),
     maintenancePerKm: v.maintenancePerKm ? show(v.maintenancePerKm, 3) : '',
     depreciationPerKm: v.depreciationPerKm ? show(v.depreciationPerKm, 3) : '',
     rentalDaily: show(v.rentalDaily),
@@ -95,12 +110,26 @@ export function formToVehicleInput(f: VehicleForm): VehicleInput {
   const rented = f.ownership === 'rented';
   const rentalDaily = rented ? (toOptionalNum(f.rentalDaily) ?? 0) : null;
   const avgKmPerDay = rented ? (toOptionalNum(f.avgKmPerDay) ?? null) : null;
+  const electric = fuelType === 'electric';
+  const chargeHomePrice = electric ? (toOptionalNum(f.chargeHomePrice) ?? null) : null;
+  const chargePublicPrice = electric ? (toOptionalNum(f.chargePublicPrice) ?? null) : null;
+  const chargeHomePct = electric ? (toOptionalNum(f.chargeHomePct) ?? null) : null;
+  const fuelPrice = electric
+    ? chargingPrice(
+        chargeHomePrice ?? DEFAULT_FUEL_PRICE.electric,
+        chargePublicPrice ?? DEFAULT_CHARGING.publicPrice,
+        (chargeHomePct ?? DEFAULT_CHARGING.homePct) / 100,
+      )
+    : (toOptionalNum(f.fuelPrice) ?? DEFAULT_FUEL_PRICE[fuelType]);
   return {
     name: f.name.trim(),
     type,
     fuelType,
-    kmPerUnit: toOptionalNum(f.kmPerUnit) ?? DEFAULT_VEHICLE[type].kmPerUnit,
-    fuelPrice: toOptionalNum(f.fuelPrice) ?? DEFAULT_FUEL_PRICE[fuelType],
+    kmPerUnit: toOptionalNum(f.kmPerUnit) ?? DEFAULT_VEHICLE[type].kmPerUnit[fuelType],
+    fuelPrice,
+    chargeHomePrice,
+    chargePublicPrice,
+    chargeHomeShare: chargeHomePct == null ? null : chargeHomePct / 100,
     maintenancePerKm: toOptionalNum(f.maintenancePerKm) ?? 0,
     depreciationPerKm: toOptionalNum(f.depreciationPerKm) ?? 0,
     rentalPerKm: rentalPerKm(rentalDaily ?? 0, avgKmPerDay ?? DEFAULT_VEHICLE[type].kmPerDay),

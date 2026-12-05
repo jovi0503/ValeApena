@@ -1,4 +1,5 @@
 import { DEFAULT_FUEL_PRICE, DEFAULT_RULES, DEFAULT_VEHICLE } from '@/core/rules';
+import type { Vehicle } from '@/db/models';
 
 import {
   formToOffer,
@@ -7,6 +8,7 @@ import {
   offerFormDefaults,
   offerSchema,
   parseAvoidList,
+  vehicleToForm,
   rulesSchema,
   rulesToForm,
   vehicleFormDefaults,
@@ -27,7 +29,7 @@ describe('vehicleSchema', () => {
 
   it('só nome e tipo bastam: consumo e preço usam médias', () => {
     const input = formToVehicleInput({ ...vehicleFormDefaults('moto'), name: 'CG 160' });
-    expect(input.kmPerUnit).toBe(DEFAULT_VEHICLE.moto.kmPerUnit);
+    expect(input.kmPerUnit).toBe(DEFAULT_VEHICLE.moto.kmPerUnit.gasoline);
     expect(input.fuelPrice).toBe(DEFAULT_FUEL_PRICE.gasoline);
     expect(input.rentalDaily).toBeNull();
     expect(input.rentalPerKm).toBe(0);
@@ -40,6 +42,51 @@ describe('vehicleSchema', () => {
     expect(input.fuelPrice).toBeCloseTo(6.29);
     expect(input.maintenancePerKm).toBe(0);
     expect(formToVehicleInput(rented).rentalPerKm).toBeCloseTo(150 / DEFAULT_VEHICLE.car.kmPerDay);
+  });
+
+  it('consumo padrão depende do combustível', () => {
+    const base = { ...vehicleFormDefaults('car'), name: 'Dolphin' };
+    expect(formToVehicleInput({ ...base, fuelType: 'electric' }).kmPerUnit).toBe(6.5);
+    expect(formToVehicleInput({ ...base, fuelType: 'ethanol' }).kmPerUnit).toBe(8.5);
+  });
+
+  it('elétrico sem preços usa a média de casa e rua', () => {
+    const input = formToVehicleInput({ ...valid, fuelType: 'electric' });
+    expect(input.fuelPrice).toBeCloseTo(1 * 0.8 + 2.5 * 0.2);
+    expect(input.chargeHomePrice).toBeNull();
+    expect(input.chargeHomeShare).toBeNull();
+  });
+
+  it('elétrico pondera casa e rua pela % em casa e volta igual ao formulário', () => {
+    const form = {
+      ...valid,
+      fuelType: 'electric' as const,
+      chargeHomePrice: '0,90',
+      chargePublicPrice: '2',
+      chargeHomePct: '50',
+    };
+    const input = formToVehicleInput(form);
+    expect(input.fuelPrice).toBeCloseTo(1.45);
+    expect(input.chargeHomeShare).toBeCloseTo(0.5);
+    const back = vehicleToForm({ ...input, id: 'x', isActive: true, updatedAt: '' } as Vehicle);
+    expect(back).toMatchObject({
+      chargeHomePrice: '0,9',
+      chargePublicPrice: '2',
+      chargeHomePct: '50',
+      fuelPrice: '',
+    });
+  });
+
+  it('rejeita % em casa acima de 100', () => {
+    const r = vehicleSchema.safeParse({ ...valid, fuelType: 'electric', chargeHomePct: '120' });
+    expect(r.success).toBe(false);
+  });
+
+  it('não elétrico não guarda dados de recarga', () => {
+    const input = formToVehicleInput({ ...valid, chargeHomePrice: '0,9', chargeHomePct: '50' });
+    expect(input.fuelPrice).toBeCloseTo(6.29);
+    expect(input.chargeHomePrice).toBeNull();
+    expect(input.chargeHomeShare).toBeNull();
   });
 
   it('próprio ignora diária; alugado sem diária guarda 0', () => {

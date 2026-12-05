@@ -33,9 +33,12 @@ export const DEFAULT_RULES: Record<VehicleType, Rules> = {
   },
 };
 
-export const DEFAULT_VEHICLE: Record<VehicleType, { kmPerUnit: number; kmPerDay: number }> = {
-  car: { kmPerUnit: 12, kmPerDay: 200 },
-  moto: { kmPerUnit: 35, kmPerDay: 150 },
+export const DEFAULT_VEHICLE: Record<
+  VehicleType,
+  { kmPerUnit: Record<FuelType, number>; kmPerDay: number }
+> = {
+  car: { kmPerUnit: { gasoline: 12, ethanol: 8.5, cng: 13, electric: 6.5 }, kmPerDay: 200 },
+  moto: { kmPerUnit: { gasoline: 35, ethanol: 25, cng: 35, electric: 30 }, kmPerDay: 150 },
 };
 
 export const DEFAULT_FUEL_PRICE: Record<FuelType, number> = {
@@ -44,6 +47,12 @@ export const DEFAULT_FUEL_PRICE: Record<FuelType, number> = {
   cng: 4.8,
   electric: 1,
 };
+
+export const DEFAULT_CHARGING = { publicPrice: 2.5, homePct: 80 };
+
+export function chargingPrice(homePrice: number, publicPrice: number, homeShare: number): number {
+  return homePrice * homeShare + publicPrice * (1 - homeShare);
+}
 
 export function rentalPerKm(dailyRental: number, avgKmPerDay: number): number {
   return dailyRental > 0 && avgKmPerDay > 0 ? dailyRental / avgKmPerDay : 0;
