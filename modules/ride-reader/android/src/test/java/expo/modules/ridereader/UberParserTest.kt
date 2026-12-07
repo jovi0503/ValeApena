@@ -70,8 +70,136 @@ class UberParserTest {
   }
 
   @Test
+  fun `formato com distância entre parênteses e 1 lido como l`() {
+    val lines = listOf(
+      "Bairro Exemplo", "2 Moto Exclusivo", "X", "R$ 12,08", "4,96 (1022)", "Verificado",
+      "9 +R$ 1,50 incluído", "7 min (4.4 km)", "Avenida Exemplo, Salvador,", "Salvador",
+      "d 1l minutos (4.0 km)", "Rua Destino, 294, Santa,", "Cruz, Salvador", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 12.08, 4.4, 7.0, 4.0, 11.0, 4.96, "Rua Destino, 294, Santa,")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `nota com estrela e sem número de avaliações`() {
+    val lines = listOf(
+      "2 Moto", "X", "R$ 8,09", "* 4,69 9 +R$ 1,50 incluído", "7 min (3.5 km)",
+      "Rua Exemplo,", "Bairro, Salvador", "5 minutos (1.7 km)", "R. Destino, 74, Bairro,", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 8.09, 3.5, 7.0, 1.7, 5.0, 4.69, "R. Destino, 74, Bairro,")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `envios moto com um trecho só usa o total da corrida`() {
+    val lines = listOf(
+      "Parque Exemplo", "Envios Moto", "X", "R$ 13,60", "O 29 min (13.6 km)", "Rua Coleta, 26 -",
+      "Bairro, Salvador - BA,", "40000-000, Brasil", "* 4,91 (863)", "Rua Entrega,, 179", "Bairro,", "Salvador",
+    )
+    assertEquals(
+      listOf(Offer("uber", 13.60, 0.0, 0.0, 13.6, 29.0, 4.91, "Rua Entrega,, 179")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `envios moto pula o verificado para achar a entrega`() {
+    val lines = listOf(
+      "ACUPE", "Envios Moto", "da", "X", "R$ 12,68", "O 34 min (12.7 km)", "R. Coleta, 69 - Bairro",
+      "Salvador - BA,", "40000-000, Brasil", "* 4,94 (1379)", "Verificado", "Avenida Entrega, 185,",
+      "Bairro, Salvador", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 12.68, 0.0, 0.0, 12.7, 34.0, 4.94, "Avenida Entrega, 185,")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `envios+ com dois trechos segue o formato normal`() {
+    val lines = listOf(
+      "Envios+", "Exclusivo", "X", "R$ 13,03", "★ 4,95 (75) O Verificado", "8 min (4.8 km)",
+      "R. Coleta, Bairro, Salvador", "29 minutos (8.9 km)", "R. Entrega, 527,", "Bairro, Salvador", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 13.03, 4.8, 8.0, 8.9, 29.0, 4.95, "R. Entrega, 527,")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `card de moto com um trecho só não vira oferta`() {
+    assertEquals(
+      emptyList<Offer>(),
+      UberParser.parse(listOf("2 Moto", "X", "R$ 9,00", "7 min (3.5 km)", "Rua Exemplo", "Aceitar")),
+    )
+  }
+
+  @Test
+  fun `mapa de dinâmico não vira oferta`() {
+    assertEquals(
+      emptyList<Offer>(),
+      UberParser.parse(listOf("A lmin", "+R$ 2", "+R$ 1,", "Próxima viagem: +R$ 1,50", "R$ 350 está ativo")),
+    )
+  }
+
+  @Test
   fun `acréscimo incluído não é confundido com o preço`() {
     assertEquals(emptyList<Offer>(), UberParser.parse(listOf("O +R$ 5,50 incluído", "4 min • 1.3 km", "25 min • 10.3 km")))
+  }
+
+  @Test
+  fun `preço lido sem a vírgula usa os centavos`() {
+    val lines = listOf(
+      "2 Moto", "Exclusivo", "X", "R$ 1708", "9 +R$ 1,50 incluído", "7 min•3.1 km", "R. Exemplo, Bairro, Salvador",
+      "4,91 (56)", "19 minutos 9.8 km", "Rua Destino, 50, Bairro, Salvador", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 17.08, 3.1, 7.0, 9.8, 19.0, 4.91, "Rua Destino, 50, Bairro, Salvador")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `envios com nota antes do trecho e preço com l sobrando`() {
+    val lines = listOf(
+      "ACUPE", "da", "Envios Moto", "X", "R$ 12,01l", "Verificado", "* 4,87 (1448)", "9 26 min (10.7 km)",
+      "Rua Coleta, 1l -", "Centro, Salvador - BA,", "40000-000, Brasil", "Rua Entrega, 10, Bairro,", "Salvador", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 12.01, 0.0, 0.0, 10.7, 26.0, 4.87, "Rua Entrega, 10, Bairro,")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `preço com o último dígito lido como l`() {
+    val lines = listOf(
+      "Envios Moto", "X", "R$ 19,4l", "* 4,78 (557)", "9 37 min (20.3 km)", "R. Coleta, 112 -",
+      "Bairro, Salvador - BA,", "40000-000", "Brasil", "Travessa Entrega, 17,", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 19.41, 0.0, 0.0, 20.3, 37.0, 4.78, "Travessa Entrega, 17,")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
+  fun `card na tela mesmo sem oferta legível`() {
+    assertEquals(true, UberParser.looksLikeOfferCard(listOf("Envios Moto", "R$ 12,01?", "oce Aceitar")))
+    assertEquals(false, UberParser.looksLikeOfferCard(listOf("ACUPE", "Próxima viagem: +R$ 1,50", "R$ 350 está ativo", "Você está online")))
+  }
+
+  @Test
+  fun `preço inteiro curto continua inteiro`() {
+    assertEquals(
+      listOf(Offer("uber", 9.0, 3.1, 7.0, 9.8, 19.0, null, "Rua Destino")),
+      UberParser.parse(listOf("R$ 9", "7 min • 3.1 km", "19 min • 9.8 km", "Rua Destino", "Aceitar")),
+    )
   }
 
   @Test

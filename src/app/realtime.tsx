@@ -76,6 +76,17 @@ export default function RealtimeScreen() {
       setStatus(readStatus());
       return;
     }
+    if (!reader.isAccessibilityEnabled()) {
+      Alert.alert(
+        'Ligue a Acessibilidade primeiro',
+        'A leitura por imagem só funciona com a Acessibilidade do ValeApena ligada. É ela que percebe a Uber aberta, lê a imagem e mostra o semáforo.',
+        [
+          { text: 'Agora não', style: 'cancel' },
+          { text: 'Abrir configurações', onPress: () => reader.openAccessibilitySettings() },
+        ],
+      );
+      return;
+    }
     if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
       await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
     }
@@ -149,6 +160,12 @@ export default function RealtimeScreen() {
         <AppText color={status.capture ? colors.primary : needsCapture ? colors.danger : undefined}>
           {status.capture ? 'Ativa' : 'Desligada'}
         </AppText>
+        {status.capture && !status.accessibility ? (
+          <AppText variant="caption" color={colors.danger}>
+            A Acessibilidade está desligada. Sem ela, a imagem não é lida e o semáforo não aparece.
+            Ligue no passo 1.
+          </AppText>
+        ) : null}
         {status.capture ? null : (
           <>
             <AppText variant="caption" muted>

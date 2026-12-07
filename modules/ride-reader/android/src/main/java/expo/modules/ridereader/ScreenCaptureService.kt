@@ -35,6 +35,10 @@ class ScreenCaptureService : Service() {
   private val lock = Any()
   private var latest: Image? = null
 
+  @Volatile
+  var frames = 0L
+    private set
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -145,6 +149,7 @@ class ScreenCaptureService : Service() {
         latest?.close()
         latest = img
       }
+      frames++
     }, handler)
 
     display = mp.createVirtualDisplay(
@@ -203,7 +208,7 @@ class ScreenCaptureService : Service() {
     private const val TAG = "RideReader"
     private const val CHANNEL = "ride_reader_capture"
     private const val NOTIFICATION_ID = 4207
-    private const val MAX_WIDTH = 1080
+    private const val MAX_WIDTH = 720
     const val ACTION_STOP = "expo.modules.ridereader.STOP_CAPTURE"
     const val EXTRA_RESULT_CODE = "resultCode"
     const val EXTRA_DATA = "data"

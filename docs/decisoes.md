@@ -87,7 +87,27 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   em primeiro plano o serviço lê um quadro a cada ~0,9 s, corta os 30% de cima e passa pelo OCR do
   ML Kit (`text-recognition`, modelo embutido, sem internet). As linhas vão para o mesmo `UberParser`,
   avaliação, card e histórico. Se a acessibilidade achou oferta nos últimos 3 s, o OCR espera. Card
-  mostrado pelo OCR some depois de 2 leituras seguidas sem oferta.
+  mostrado pelo OCR some depois de 2 leituras seguidas em que a tela não tem mais "Aceitar" nem preço;
+  leitura com oferta ilegível não fecha o card. Além do ciclo, cada evento de acessibilidade da Uber
+  dispara uma leitura 150 ms depois (no mínimo 300 ms entre leituras), e a captura é reduzida para 720 px
+  de largura: o card aparece em menos de meio segundo (POCO M6 Pro, leituras de 100 a 450 ms). O leitor
+  do ML Kit é criado sob demanda dentro de `try/catch` (no release com R8 ele derrubava o serviço ao
+  conectar); `consumer-rules.pro` mantém as classes do ML Kit. A leitura por imagem só funciona com a
+  Acessibilidade ligada, porque é o serviço de acessibilidade que sabe se a Uber está na frente, roda o
+  OCR e desenha o card (`TYPE_ACCESSIBILITY_OVERLAY`); a tela avisa quando ela está desligada.
+- **`UberParser` v3 a v6** (07/12/2026, ajustado com leituras reais no POCO M6 Pro):
+  - Formato novo dos trechos com a distância entre parênteses: `7 min (4.4 km)`.
+  - `l`, `I` e `|` grudados em números viram `1` (`1l minutos`, `R$ 19,4l`); um dígito sobrando depois
+    dos centavos é ignorado (`R$ 12,01l`, ícone colado no preço do Envios).
+  - Preço sem separador com 3 ou mais dígitos conta os dois últimos como centavos (`R$ 1708` = 17,08),
+    porque o OCR às vezes perde a vírgula e a oferta da Uber sempre mostra centavos.
+  - Nota com estrela e sem número de avaliações (`* 4,69`).
+  - Espaço sem quebra (U+00A0, U+202F) vira espaço comum antes das regex: o `\s` do Java não o reconhece.
+  - **Envios Moto** mostra um trecho só (a entrega inteira): se o card tem um trecho e "envio" aparece nas
+    5 linhas antes do preço, ele vira oferta com busca 0 e viagem = o trecho. O destino é o primeiro
+    endereço depois da linha com o CEP da coleta. Envios+ tem dois trechos e segue o formato normal.
+- **Histórico de ofertas do OCR**: a mesma oferta lida pelo OCR é identificada só pelo preço (o resto
+  varia de uma leitura para outra) e não entra de novo no histórico por 2 min.
 - **Deduplicação (RF22)**: a mesma lista de ofertas não reaparece por 20 s. **RF27**: o card some quando
   uma tela "cheia" (mais de 20 nós) da Uber não tem oferta; telas quase vazias de transição não fecham.
 - **Modo debug (RF21)**: grava os textos em `files/ride-reader/dumps.jsonl` (interno do app) até 20 MB.
@@ -107,7 +127,8 @@ Limitações conhecidas:
 - Corridas de 1 h ou mais devem vir como "1 h 5 min"; o parser ainda não trata.
 - Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
 - Leitura por imagem: o Android pede a permissão de novo a cada vez que ela é ligada e mostra o aviso de
-  tela compartilhada. O OCR pode errar um dígito de vez em quando. Ainda não sabemos se o HyperOS ou o
+  tela compartilhada; atualizar o app também encerra a leitura. O OCR pode errar um dígito de vez em
+  quando e às vezes cola uma letra solta no começo do destino. Ainda não sabemos se o HyperOS ou o
   Android encerram a captura quando a tela bloqueia.
 
 ## Desvios técnicos

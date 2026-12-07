@@ -40,3 +40,4 @@ modules/*/android/.cxx/
 local.properties
 
 supabase/.temp/
+.idea/

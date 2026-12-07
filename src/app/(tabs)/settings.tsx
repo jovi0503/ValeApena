@@ -21,7 +21,8 @@ import { colors, radius, spacing } from '@/theme';
 
 export default function SettingsScreen() {
   const vehicle = useConfigStore(selectActiveVehicle);
-  const activeRules = useConfigStore((s) => s.ruleSets.filter((r) => r.isActive));
+  const ruleSets = useConfigStore((s) => s.ruleSets);
+  const activeRules = ruleSets.filter((r) => r.isActive);
   const { displayName, setDisplayName, dailyGoal } = usePreferencesStore();
   const { session, localMode, signOut, deleteAccount } = useAuthStore();
   const [name, setName] = useState(displayName);
