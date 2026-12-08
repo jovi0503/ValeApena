@@ -210,8 +210,9 @@ export default function RealtimeScreen() {
         <AppText variant="label">1. Acessibilidade</AppText>
         <AppText muted>
           O ValeApena lê só as telas de oferta dos apps de motorista da Uber e da 99. Nenhum outro
-          app é lido, e os dados ficam neste aparelho. A 99 não entrega o texto da oferta para a
-          Acessibilidade, então nela o semáforo depende da leitura por imagem (passo 2).
+          app é lido, e as ofertas ficam no seu histórico e na sua conta. A 99 não entrega o texto
+          da oferta para a Acessibilidade, então nela o semáforo depende da leitura por imagem
+          (passo 2).
         </AppText>
         <AppText color={status.accessibility ? colors.primary : colors.danger}>
           {status.accessibility ? 'Ligada' : 'Desligada'}

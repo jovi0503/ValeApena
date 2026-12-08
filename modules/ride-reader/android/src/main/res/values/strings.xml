@@ -1,4 +1,4 @@
 <resources>
   <string name="ride_reader_service_label">ValeApena – avaliador de corridas</string>
-  <string name="ride_reader_service_description">Lê somente as telas de oferta dos apps de motorista da Uber e da 99 para calcular se a corrida vale a pena. Nenhum outro app é lido, e os dados ficam no seu aparelho.</string>
+  <string name="ride_reader_service_description">Lê somente as telas de oferta dos apps de motorista da Uber e da 99 para calcular se a corrida vale a pena. Nenhum outro app é lido. As ofertas lidas ficam no seu histórico e na sua conta do ValeApena, e o app não aceita nem recusa corridas por você.</string>
 </resources>
