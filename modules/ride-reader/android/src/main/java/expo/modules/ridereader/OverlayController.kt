@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -49,6 +50,11 @@ class OverlayController(private val service: AccessibilityService) {
     handler.removeCallbacks(autoHide)
     view?.let { runCatching { wm.removeView(it) } }
     view = null
+  }
+
+  fun bounds(): Rect? = view?.let { v ->
+    val at = IntArray(2).also(v::getLocationOnScreen)
+    Rect(at[0], at[1], at[0] + v.width, at[1] + v.height)
   }
 
   private fun buildCard(items: List<Pair<Offer, Evaluation>>): View {

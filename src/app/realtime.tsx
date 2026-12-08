@@ -17,6 +17,7 @@ const SAMPLE_OFFERS: Offer[] = [
 type Status = {
   accessibility: boolean;
   capture: boolean;
+  imageError: string | null;
   debug: boolean;
   dumps: DumpStats;
 };
@@ -28,6 +29,7 @@ function readStatus(): Status | null {
   return {
     accessibility: RideReader.isAccessibilityEnabled(),
     capture: RideReader.isScreenCaptureActive(),
+    imageError: RideReader.getImageReadingError(),
     debug: RideReader.isDebugMode(),
     dumps: RideReader.getDumpStats(),
   };
@@ -69,6 +71,14 @@ export default function RealtimeScreen() {
   };
 
   const needsCapture = reader.getAndroidSdk() >= ANDROID_16;
+  const viaScreenshot = reader.usesScreenshot();
+
+  const startScreenSharing = async () => {
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+      await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    }
+    reader.startScreenSharing();
+  };
 
   const toggleCapture = async (on: boolean) => {
     if (!on) {
@@ -87,10 +97,12 @@ export default function RealtimeScreen() {
       );
       return;
     }
-    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-      await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    if (viaScreenshot) {
+      reader.startScreenCapture();
+      setStatus(readStatus());
+      return;
     }
-    reader.startScreenCapture();
+    await startScreenSharing();
   };
 
   const exportDumps = async () => {
@@ -166,12 +178,26 @@ export default function RealtimeScreen() {
             Ligue no passo 1.
           </AppText>
         ) : null}
+        {status.capture && status.imageError ? (
+          <>
+            <AppText variant="caption" color={colors.danger}>
+              O Android não deixou ler a imagem por print ({status.imageError}). Use o
+              compartilhamento de tela no lugar.
+            </AppText>
+            <Button
+              title="Usar compartilhamento de tela"
+              icon={ScanText}
+              variant="secondary"
+              onPress={() => void startScreenSharing()}
+            />
+          </>
+        ) : null}
         {status.capture ? null : (
           <>
             <AppText variant="caption" muted>
-              Ao ligar, o Android pede para compartilhar a tela. Se ele perguntar, escolha a tela
-              inteira. Se o Android encerrar a leitura (por exemplo, ao reiniciar), é só ligar de
-              novo.
+              {viaScreenshot
+                ? 'A imagem é lida pela própria Acessibilidade, sem pedir outra permissão.'
+                : 'Ao ligar, o Android pede para compartilhar a tela. Se ele perguntar, escolha a tela inteira. Se o Android encerrar a leitura (por exemplo, ao reiniciar), é só ligar de novo.'}
             </AppText>
             <Button
               title="Ligar leitura por imagem"

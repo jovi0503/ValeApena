@@ -1,15 +1,26 @@
 package expo.modules.ridereader
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.TargetApi
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.view.Display
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
+import java.util.concurrent.Executors
+import kotlin.math.min
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,9 +41,14 @@ class RideAccessibilityService : AccessibilityService() {
   private var lastA11yOfferAt = 0L
   private var ocrEmptyStreak = 0
   private var shownByOcr = false
+  private val shotExecutor = Executors.newSingleThreadExecutor()
+  private var shotId = 0
+  private var shotPendingSince = 0L
+  private var shotFailures = 0
+  private val blackout = Paint().apply { color = Color.BLACK }
   private val ocrTick = object : Runnable {
     override fun run() {
-      val delay = if (ScreenCaptureService.isActive) tickOcr() else IDLE_TICK_MS
+      val delay = if (isImageReadingOn(this@RideAccessibilityService)) tickOcr() else IDLE_TICK_MS
       handler.postDelayed(this, delay)
     }
   }
@@ -46,6 +62,7 @@ class RideAccessibilityService : AccessibilityService() {
   override fun onDestroy() {
     instance = null
     handler.removeCallbacks(ocrTick)
+    shotExecutor.shutdown()
     ocr?.close()
     ocr = null
     overlay?.hide()
@@ -83,17 +100,120 @@ class RideAccessibilityService : AccessibilityService() {
 
   private fun runOcr(reader: OcrReader, now: Long) {
     if (reader.busy || now - lastA11yOfferAt < A11Y_PRIORITY_MS) return
-    val frame = ScreenCaptureService.instance?.grab(OCR_CROP_TOP) ?: return
-    if (DumpStore.isDebug(this) && now - lastFrameSavedAt > FRAME_SAVE_MS) {
-      lastFrameSavedAt = now
-      saveFrame(frame)
+    if (shotPendingSince != 0L) {
+      if (now - shotPendingSince < SHOT_TIMEOUT_MS) return
+      shotId++
+      shotPendingSince = 0L
+      shotFailed("o Android não respondeu ao print")
     }
     lastOcrAt = now
-    reader.read(frame) { lines -> onOcrLines(lines, SystemClock.elapsedRealtime() - now) }
+    val card = overlay?.bounds()
+    val projection = ScreenCaptureService.instance
+    if (projection != null || !usesScreenshot) {
+      val frame = projection?.grab() ?: return
+      readFrame(reader, frame, card, now)
+      return
+    }
+    takeShot(reader, card, now)
+  }
+
+  @TargetApi(Build.VERSION_CODES.R)
+  private fun takeShot(reader: OcrReader, card: Rect?, startedAt: Long) {
+    val id = ++shotId
+    shotPendingSince = startedAt
+    takeScreenshot(Display.DEFAULT_DISPLAY, shotExecutor, object : TakeScreenshotCallback {
+      override fun onSuccess(shot: ScreenshotResult) {
+        val frame = try {
+          shot.hardwareBuffer.use { buffer ->
+            Bitmap.wrapHardwareBuffer(buffer, shot.colorSpace)?.let { hw ->
+              hw.copy(Bitmap.Config.ARGB_8888, false).also { hw.recycle() }
+            }
+          }
+        } catch (t: Throwable) {
+          Log.w(TAG, "print: não deu para copiar", t)
+          null
+        }
+        handler.post {
+          if (id != shotId) {
+            frame?.recycle()
+            return@post
+          }
+          shotPendingSince = 0L
+          if (frame == null) {
+            shotFailed("o print veio vazio")
+            return@post
+          }
+          shotSucceeded()
+          readFrame(reader, frame, card, startedAt)
+        }
+      }
+
+      override fun onFailure(errorCode: Int) {
+        handler.post {
+          if (id != shotId) return@post
+          shotPendingSince = 0L
+          if (errorCode != ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) shotFailed("o Android recusou o print (código $errorCode)")
+        }
+      }
+    })
+  }
+
+  private fun shotSucceeded() {
+    if (shotFailures >= SHOT_FAILS_TO_REPORT) prefs(this).edit().remove(KEY_IMAGE_ERROR).apply()
+    shotFailures = 0
+  }
+
+  private fun shotFailed(reason: String) {
+    shotFailures++
+    Log.w(TAG, "print: $reason (falhas seguidas: $shotFailures)")
+    if (shotFailures == SHOT_FAILS_TO_REPORT) prefs(this).edit().putString(KEY_IMAGE_ERROR, reason).apply()
+  }
+
+  private fun readFrame(reader: OcrReader, source: Bitmap, card: Rect?, startedAt: Long) {
+    val frame = try {
+      prepare(source, card)
+    } catch (t: Throwable) {
+      Log.w(TAG, "ocr: não preparou o quadro", t)
+      return
+    } finally {
+      source.recycle()
+    }
+    if (DumpStore.isDebug(this) && startedAt - lastFrameSavedAt > FRAME_SAVE_MS) {
+      lastFrameSavedAt = startedAt
+      saveFrame(frame)
+    }
+    reader.read(frame) { lines -> onOcrLines(lines, SystemClock.elapsedRealtime() - startedAt) }
+  }
+
+  private fun prepare(source: Bitmap, card: Rect?): Bitmap {
+    val toFrame = source.width.toFloat() / screenWidth()
+    val top = (source.height * OCR_CROP_TOP).roundToInt()
+    val scale = min(1f, OCR_MAX_WIDTH.toFloat() / source.width)
+    val out = Bitmap.createBitmap(
+      (source.width * scale).roundToInt(),
+      ((source.height - top) * scale).roundToInt(),
+      Bitmap.Config.ARGB_8888,
+    )
+    val canvas = Canvas(out)
+    canvas.drawBitmap(source, Rect(0, top, source.width, source.height), Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG))
+    if (card != null) {
+      val f = toFrame * scale
+      canvas.drawRect(card.left * f, card.top * f - top * scale, card.right * f, card.bottom * f - top * scale, blackout)
+    }
+    return out
+  }
+
+  private fun screenWidth(): Int {
+    val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      wm.maximumWindowMetrics.bounds.width()
+    } else {
+      resources.displayMetrics.widthPixels
+    }
   }
 
   private fun ocrOnEvent() {
-    if (!ScreenCaptureService.isActive) return
+    if (!isImageReadingOn(this)) return
     val now = SystemClock.elapsedRealtime()
     if (now - lastOcrAt < EVENT_OCR_MIN_MS) return
     val reader = ocr ?: return
@@ -178,7 +298,7 @@ class RideAccessibilityService : AccessibilityService() {
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     if (event == null) return
-    if (!ocrEventPending && ScreenCaptureService.isActive) {
+    if (!ocrEventPending && isImageReadingOn(this)) {
       ocrEventPending = true
       handler.postDelayed({
         ocrEventPending = false
@@ -328,9 +448,27 @@ class RideAccessibilityService : AccessibilityService() {
     private const val OCR_RETRY_MS = 60_000L
     private const val FRAME_SAVE_MS = 2_000L
     private const val MAX_FRAMES = 40
-    private const val EVENT_OCR_MIN_MS = 300L
+    private const val EVENT_OCR_MIN_MS = 350L
+    private const val SHOT_TIMEOUT_MS = 1500L
+    private const val SHOT_FAILS_TO_REPORT = 3
+    private const val OCR_MAX_WIDTH = 720
+    private const val KEY_IMAGE = "imageReading"
+    private const val KEY_IMAGE_ERROR = "imageReadingError"
     private const val EVENT_OCR_DELAY_MS = 150L
     val PACKAGES = setOf("com.ubercab.driver")
+    val usesScreenshot = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+
+    private fun prefs(c: Context) = c.getSharedPreferences("ride_reader", Context.MODE_PRIVATE)
+
+    fun isImageReadingOn(c: Context) =
+      ScreenCaptureService.isActive || (usesScreenshot && prefs(c).getBoolean(KEY_IMAGE, false))
+
+    fun setImageReading(c: Context, on: Boolean) {
+      prefs(c).edit().putBoolean(KEY_IMAGE, on).remove(KEY_IMAGE_ERROR).apply()
+      if (!on) ScreenCaptureService.stop(c)
+    }
+
+    fun imageReadingError(c: Context): String? = prefs(c).getString(KEY_IMAGE_ERROR, null)
 
     @Volatile
     var instance: RideAccessibilityService? = null

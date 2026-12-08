@@ -12,7 +12,10 @@ type RideReaderModule = {
   exportDumps(): Promise<string | null>;
   getAndroidSdk(): number;
   isScreenCaptureActive(): boolean;
+  usesScreenshot(): boolean;
+  getImageReadingError(): string | null;
   startScreenCapture(): void;
+  startScreenSharing(): void;
   stopScreenCapture(): void;
   syncConfig(json: string | null): void;
   simulateOffer(json: string): boolean;

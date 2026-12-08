@@ -169,7 +169,7 @@ class ScreenCaptureService : Service() {
     Log.i(TAG, "captura de tela ativa ${w}x$h")
   }
 
-  fun grab(cropTopFraction: Float): Bitmap? = synchronized(lock) {
+  fun grab(): Bitmap? = synchronized(lock) {
     val img = latest ?: return null
     try {
       val plane = img.planes[0]
@@ -177,8 +177,7 @@ class ScreenCaptureService : Service() {
       val rowPadding = plane.rowStride - pixelStride * img.width
       val padded = Bitmap.createBitmap(img.width + rowPadding / pixelStride, img.height, Bitmap.Config.ARGB_8888)
       padded.copyPixelsFromBuffer(plane.buffer.rewind())
-      val top = (img.height * cropTopFraction).roundToInt()
-      val out = Bitmap.createBitmap(padded, 0, top, img.width, img.height - top)
+      val out = Bitmap.createBitmap(padded, 0, 0, img.width, img.height)
       if (out !== padded) padded.recycle()
       out
     } catch (t: Throwable) {

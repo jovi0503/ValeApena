@@ -95,6 +95,17 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   conectar); `consumer-rules.pro` mantém as classes do ML Kit. A leitura por imagem só funciona com a
   Acessibilidade ligada, porque é o serviço de acessibilidade que sabe se a Uber está na frente, roda o
   OCR e desenha o card (`TYPE_ACCESSIBILITY_OVERLAY`); a tela avisa quando ela está desligada.
+- **Print pela Acessibilidade (08/12/2026, em teste)**: no Android 11+ a imagem vem do `takeScreenshot()` do
+  próprio serviço (`canTakeScreenshot="true"`), sem MediaProjection: sem pedir permissão de novo, sem aviso
+  de tela compartilhada, sem serviço em primeiro plano e sem cair ao atualizar o app ou (esperado) ao
+  bloquear a tela. Mesmo caminho do projeto open source vale-a-corrida, conferido com a Uber escondendo o
+  texto num Xiaomi com Android 15; no Android 16 ainda falta confirmar. O MediaProjection fica como
+  reserva: é o único caminho no Android 7 a 10 e, se ligado pelo botão "Usar compartilhamento de tela",
+  tem prioridade. O Android às vezes não responde ao print (visto pelo vale-a-corrida no Xiaomi): passados
+  1,5 s, a leitura é dada por perdida e outra é pedida. Depois de 3 falhas seguidas a tela mostra o
+  motivo e oferece o compartilhamento de tela. O Android aceita no máximo ~3 prints por segundo, então o
+  intervalo mínimo entre leituras subiu para 350 ms. Antes do OCR o card do ValeApena é pintado de
+  preto no quadro (vale para os dois caminhos), para o OCR não ler o próprio card.
 - **`UberParser` v3 a v6** (07/12/2026, ajustado com leituras reais no POCO M6 Pro):
   - Formato novo dos trechos com a distância entre parênteses: `7 min (4.4 km)`.
   - `l`, `I` e `|` grudados em números viram `1` (`1l minutos`, `R$ 19,4l`); um dígito sobrando depois
@@ -128,8 +139,9 @@ Limitações conhecidas:
 - Pela acessibilidade só o Radar foi capturado; o card de oferta com "Aceitar" só foi visto pelo OCR
   (Android 16).
 - Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
-- Leitura por imagem: o Android pede a permissão de novo a cada vez que ela é ligada e mostra o aviso de
-  tela compartilhada; atualizar o app também encerra a leitura. O OCR pode errar um dígito de vez em
+- Leitura por imagem pelo compartilhamento de tela (Android 7 a 10, ou reserva): o Android pede a
+  permissão de novo a cada vez que ela é ligada e mostra o aviso de tela compartilhada; atualizar o app
+  também encerra a leitura. O OCR pode errar um dígito de vez em
   quando e às vezes cola uma letra solta no começo do destino. Ainda não sabemos se o HyperOS ou o
   Android encerram a captura quando a tela bloqueia.
 

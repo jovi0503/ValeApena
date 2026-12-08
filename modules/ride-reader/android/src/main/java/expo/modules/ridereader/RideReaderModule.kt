@@ -15,6 +15,12 @@ class RideReaderModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  private fun startScreenSharing() {
+    context.startActivity(
+      Intent(context, ScreenCaptureRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+  }
+
   override fun definition() = ModuleDefinition {
     Name("RideReader")
 
@@ -44,15 +50,23 @@ class RideReaderModule : Module() {
 
     Function("getAndroidSdk") { Build.VERSION.SDK_INT }
 
-    Function("isScreenCaptureActive") { ScreenCaptureService.isActive }
+    Function("isScreenCaptureActive") { RideAccessibilityService.isImageReadingOn(context) }
+
+    Function("usesScreenshot") { RideAccessibilityService.usesScreenshot }
+
+    Function("getImageReadingError") { RideAccessibilityService.imageReadingError(context) }
 
     Function("startScreenCapture") {
-      context.startActivity(
-        Intent(context, ScreenCaptureRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-      )
+      if (RideAccessibilityService.usesScreenshot) {
+        RideAccessibilityService.setImageReading(context, true)
+      } else {
+        startScreenSharing()
+      }
     }
 
-    Function("stopScreenCapture") { ScreenCaptureService.stop(context) }
+    Function("startScreenSharing") { startScreenSharing() }
+
+    Function("stopScreenCapture") { RideAccessibilityService.setImageReading(context, false) }
 
     Function("syncConfig") { json: String? -> ConfigCache.save(context, json) }
 

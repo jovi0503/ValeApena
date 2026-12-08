@@ -4,6 +4,7 @@
   android:accessibilityFeedbackType="feedbackGeneric"
   android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
   android:canRetrieveWindowContent="true"
+  android:canTakeScreenshot="true"
   android:description="@string/ride_reader_service_description"
   android:isAccessibilityTool="false"
   android:notificationTimeout="100"
