@@ -289,6 +289,18 @@ class UberParserTest {
   }
 
   @Test
+  fun `letra solta do OCR antes do destino é removida`() {
+    val lines = listOf(
+      "Envios Moto", "X", "R$ 8,33", "5,00 (100)", "9 20 min (8.3 km)", "R. Coleta, 10 -",
+      "Bairro, Salvador - BA,", "40000-000, Brasil", "E R. Entrega, 297, Bairro,", "Aceitar",
+    )
+    assertEquals(
+      listOf(Offer("uber", 8.33, 0.0, 0.0, 8.3, 20.0, 5.0, "R. Entrega, 297, Bairro,")),
+      UberParser.parse(lines),
+    )
+  }
+
+  @Test
   fun `card sem o segundo trecho não vira oferta`() {
     assertEquals(emptyList<Offer>(), UberParser.parse(listOf("R$ 8,07", "4 min • 1.1 km", "Tenho interesse")))
   }

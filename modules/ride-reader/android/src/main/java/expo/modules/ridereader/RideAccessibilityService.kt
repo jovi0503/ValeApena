@@ -88,6 +88,7 @@ class RideAccessibilityService : AccessibilityService() {
   }
 
   private fun tickOcr(): Long {
+    if (!DumpStore.hasConsent(this)) return IDLE_TICK_MS
     val now = SystemClock.elapsedRealtime()
     val reader = ocrReader(now) ?: return IDLE_TICK_MS
     val pkg = readablePackageOnTop()
@@ -246,7 +247,7 @@ class RideAccessibilityService : AccessibilityService() {
   private fun onOcrLines(pkg: String, lines: List<String>, tookMs: Long) {
     try {
       val offers = parse(pkg, lines)
-      Log.i(TAG, "ocr $pkg: ${tookMs}ms linhas=${lines.size} ofertas=$offers texto=$lines")
+      if (DumpStore.isDebug(this)) Log.i(TAG, "ocr $pkg: ${tookMs}ms linhas=${lines.size} ofertas=$offers texto=$lines")
       if (DumpStore.isDebug(this) && lines.isNotEmpty()) {
         val signature = "ocr:" + lines.joinToString("\n")
         if (signature != lastSignature) {
@@ -310,7 +311,7 @@ class RideAccessibilityService : AccessibilityService() {
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-    if (event == null) return
+    if (event == null || !DumpStore.hasConsent(this)) return
     if (!ocrEventPending && isImageReadingOn(this)) {
       ocrEventPending = true
       handler.postDelayed({
@@ -333,7 +334,7 @@ class RideAccessibilityService : AccessibilityService() {
       val byPackage = allRoots.groupBy { it.packageName?.toString() ?: "?" }.filterKeys(::readsTree)
       if (byPackage.isEmpty()) {
         val seen = allRoots.map { it.packageName?.toString() ?: "?" }.distinct()
-        Log.i(TAG, "evento ${AccessibilityEvent.eventTypeToString(lastEventType)} sem janela de app de motorista; janelas=$seen")
+        if (DumpStore.isDebug(this)) Log.i(TAG, "evento ${AccessibilityEvent.eventTypeToString(lastEventType)} sem janela de app de motorista; janelas=$seen")
         if (DumpStore.isDebug(this) && seen.joinToString() != lastSignature) {
           lastSignature = seen.joinToString()
           DumpStore.append(
@@ -379,7 +380,7 @@ class RideAccessibilityService : AccessibilityService() {
     }
 
     val offers = parse(pkg, texts)
-    Log.i(TAG, "tela $pkg: janelas=${roots.size} nós=$total textos=${texts.size} ofertas=${offers.size} amostra=${texts.take(12)}")
+    if (DumpStore.isDebug(this)) Log.i(TAG, "tela $pkg: janelas=${roots.size} nós=$total textos=${texts.size} ofertas=${offers.size} amostra=${texts.take(12)}")
     if (pkg == UBER) onScreen(offers, total)
   }
 

@@ -42,6 +42,10 @@ class RideReaderModule : Module() {
 
     Function("setDebugMode") { on: Boolean -> DumpStore.setDebug(context, on) }
 
+    Function("hasConsent") { DumpStore.hasConsent(context) }
+
+    Function("setConsent") { on: Boolean -> DumpStore.setConsent(context, on) }
+
     Function("getDumpStats") { DumpStore.stats(context) }
 
     Function("clearDumps") { DumpStore.clear(context) }

@@ -154,6 +154,16 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   com o veículo e as regras ativos. Entram como origem `auto` e status `expired` ("Expirada"), porque o
   app não sabe se o motorista aceitou na Uber; ele marca "Aceita" no detalhe. O id é gerado no celular,
   então importar duas vezes não duplica. Ofertas simuladas não entram.
+- **Aviso de destaque (política da Play para Acessibilidade)**: a tela do avaliador mostra o que é lido,
+  de quais apps, onde os dados ficam e que o app não age sozinho, com o botão "Concordo e continuar". O
+  aceite fica nas preferências do módulo (`consent`); sem ele o serviço ignora os eventos e não roda o
+  OCR, mesmo que a Acessibilidade tenha sido ligada direto nas configurações do Android.
+- **Ferramentas de teste só em builds de teste**: `EXPO_PUBLIC_TEST_TOOLS=1` (perfis `development` e
+  `preview` do `eas.json` e o `.env` local) mostra "em testes" e o modo debug com exportação. No build de
+  produção o modo debug é desligado ao abrir a tela. "Testar o semáforo" fica para todos. Os logs com o
+  texto da tela (`ocr …`, `tela …`) só saem com o modo debug ligado.
+- **`SYSTEM_ALERT_WINDOW` bloqueada** (`android.blockedPermissions`): vinha de dependência e não é usada;
+  o card é `TYPE_ACCESSIBILITY_OVERLAY`.
 
 Limitações conhecidas:
 
@@ -165,7 +175,7 @@ Limitações conhecidas:
 - Leitura por imagem pelo compartilhamento de tela (Android 7 a 10, ou reserva): o Android pede a
   permissão de novo a cada vez que ela é ligada e mostra o aviso de tela compartilhada; atualizar o app
   também encerra a leitura. O OCR pode errar um dígito de vez em
-  quando e às vezes cola uma letra solta no começo do destino. Ainda não sabemos se o HyperOS ou o
+  quando. Ainda não sabemos se o HyperOS ou o
   Android encerram a captura quando a tela bloqueia.
 
 ## Desvios técnicos

@@ -22,6 +22,10 @@ object DumpStore {
 
   fun setDebug(c: Context, on: Boolean) = prefs(c).edit().putBoolean("debug", on).apply()
 
+  fun hasConsent(c: Context) = prefs(c).getBoolean("consent", false)
+
+  fun setConsent(c: Context, on: Boolean) = prefs(c).edit().putBoolean("consent", on).apply()
+
   @Synchronized
   fun append(c: Context, line: String) {
     val f = file(c)

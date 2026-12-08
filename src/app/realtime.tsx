@@ -14,7 +14,10 @@ const SAMPLE_OFFERS: Offer[] = [
   { platform: 'uber', price: 14, pickupKm: 4.8, pickupMin: 12, tripKm: 6, tripMin: 15 },
 ];
 
+const TEST_TOOLS = process.env.EXPO_PUBLIC_TEST_TOOLS === '1';
+
 type Status = {
+  consent: boolean;
   accessibility: boolean;
   capture: boolean;
   imageError: string | null;
@@ -27,6 +30,7 @@ const ANDROID_16 = 36;
 function readStatus(): Status | null {
   if (!RideReader) return null;
   return {
+    consent: RideReader.hasConsent(),
     accessibility: RideReader.isAccessibilityEnabled(),
     capture: RideReader.isScreenCaptureActive(),
     imageError: RideReader.getImageReadingError(),
@@ -40,6 +44,7 @@ export default function RealtimeScreen() {
   const [sample, setSample] = useState(0);
 
   useEffect(() => {
+    if (!TEST_TOOLS && RideReader?.isDebugMode()) RideReader.setDebugMode(false);
     const id = setInterval(() => setStatus(readStatus()), 2000);
     return () => clearInterval(id);
   }, []);
@@ -84,6 +89,13 @@ export default function RealtimeScreen() {
     if (!on) {
       reader.stopScreenCapture();
       setStatus(readStatus());
+      return;
+    }
+    if (!reader.hasConsent()) {
+      Alert.alert(
+        'Leia o aviso primeiro',
+        'Antes de ligar a leitura, leia como o ValeApena usa a Acessibilidade e toque em "Concordo" no passo 1.',
+      );
       return;
     }
     if (!reader.isAccessibilityEnabled()) {
@@ -133,7 +145,52 @@ export default function RealtimeScreen() {
 
   return (
     <Screen>
-      <ScreenTitle title="Avaliador em tempo real" subtitle="Uber e 99 · em testes" back />
+      <ScreenTitle
+        title="Avaliador em tempo real"
+        subtitle={TEST_TOOLS ? 'Uber e 99 · em testes' : 'Uber e 99'}
+        back
+      />
+
+      {status.consent ? null : (
+        <Card highlight>
+          <AppText variant="label">Antes de ligar: como o ValeApena usa a Acessibilidade</AppText>
+          <AppText>
+            O ValeApena usa o serviço de Acessibilidade do Android para ler as ofertas de corrida
+            que aparecem nos apps de motorista da Uber e da 99 e mostrar por cima delas o semáforo
+            que diz se a corrida vale a pena.
+          </AppText>
+          <AppText muted>
+            • O que é lido: preço, distâncias e tempos da busca e da viagem, nota do passageiro e
+            endereço de destino da oferta.
+          </AppText>
+          <AppText muted>
+            • Só as telas dos apps da Uber e da 99 são lidas. Nenhum outro app, mensagem ou senha.
+          </AppText>
+          <AppText muted>
+            • Quando a oferta não vem em texto, o ValeApena lê a imagem dessas telas no próprio
+            celular, sem enviar a imagem para lugar nenhum.
+          </AppText>
+          <AppText muted>
+            • O ValeApena não toca na tela, não aceita nem recusa corridas por você.
+          </AppText>
+          <AppText muted>
+            • As ofertas lidas entram no seu histórico neste aparelho e são guardadas na sua conta
+            do ValeApena para você ver os relatórios. Elas não são vendidas nem compartilhadas com
+            terceiros.
+          </AppText>
+          <AppText muted>
+            Você pode desligar a qualquer momento nas configurações de Acessibilidade do Android.
+          </AppText>
+          <Button
+            title="Concordo e continuar"
+            onPress={() => {
+              reader.setConsent(true);
+              setStatus(readStatus());
+              if (!reader.isAccessibilityEnabled()) reader.openAccessibilitySettings();
+            }}
+          />
+        </Card>
+      )}
 
       <Card>
         <AppText variant="label">1. Acessibilidade</AppText>
@@ -145,7 +202,7 @@ export default function RealtimeScreen() {
         <AppText color={status.accessibility ? colors.primary : colors.danger}>
           {status.accessibility ? 'Ligada' : 'Desligada'}
         </AppText>
-        {status.accessibility ? null : (
+        {status.accessibility || !status.consent ? null : (
           <Button
             title="Abrir configurações de Acessibilidade"
             onPress={() => reader.openAccessibilitySettings()}
@@ -209,41 +266,49 @@ export default function RealtimeScreen() {
         )}
       </Card>
 
-      <Card>
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <AppText variant="label">3. Gravar telas da Uber e da 99</AppText>
-            <AppText variant="caption" muted>
-              Modo debug: guarda os textos da tela para ajustarmos o leitor.
-            </AppText>
+      {TEST_TOOLS ? (
+        <Card>
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <AppText variant="label">3. Gravar telas da Uber e da 99</AppText>
+              <AppText variant="caption" muted>
+                Modo debug: guarda os textos da tela para ajustarmos o leitor.
+              </AppText>
+            </View>
+            <Switch
+              value={status.debug}
+              onValueChange={(on) => {
+                reader.setDebugMode(on);
+                setStatus(readStatus());
+              }}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+              accessibilityLabel="Gravar telas da Uber e da 99"
+            />
           </View>
-          <Switch
-            value={status.debug}
-            onValueChange={(on) => {
-              reader.setDebugMode(on);
-              setStatus(readStatus());
-            }}
-            trackColor={{ false: colors.borderStrong, true: colors.primary }}
-            accessibilityLabel="Gravar telas da Uber e da 99"
-          />
-        </View>
-        <AppText>
-          {dumps.count} capturas · {Math.round(dumps.bytes / 1024)} KB
-          {lastAt ? ` · última às ${lastAt}` : ''}
-        </AppText>
-        {dumps.full ? (
-          <AppText color={colors.danger}>Limite de 20 MB atingido; apague para continuar.</AppText>
-        ) : null}
-        {dumps.count > 0 ? (
-          <>
-            <Button title="Exportar capturas" icon={Download} onPress={() => void exportDumps()} />
-            <Button title="Apagar capturas" icon={Trash2} variant="secondary" onPress={clear} />
-          </>
-        ) : null}
-      </Card>
+          <AppText>
+            {dumps.count} capturas · {Math.round(dumps.bytes / 1024)} KB
+            {lastAt ? ` · última às ${lastAt}` : ''}
+          </AppText>
+          {dumps.full ? (
+            <AppText color={colors.danger}>
+              Limite de 20 MB atingido; apague para continuar.
+            </AppText>
+          ) : null}
+          {dumps.count > 0 ? (
+            <>
+              <Button
+                title="Exportar capturas"
+                icon={Download}
+                onPress={() => void exportDumps()}
+              />
+              <Button title="Apagar capturas" icon={Trash2} variant="secondary" onPress={clear} />
+            </>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card>
-        <AppText variant="label">4. Testar o semáforo</AppText>
+        <AppText variant="label">{TEST_TOOLS ? '4' : '3'}. Testar o semáforo</AppText>
         <AppText variant="caption" muted>
           Mostra o card por cima da tela com uma oferta de exemplo, avaliada com seu veículo e suas
           regras. Toque no card para fechar ou arraste para mudar de lugar.

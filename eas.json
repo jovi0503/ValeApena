@@ -7,7 +7,10 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "environment": "development"
+      "environment": "development",
+      "env": {
+        "EXPO_PUBLIC_TEST_TOOLS": "1"
+      }
     },
     "preview": {
       "distribution": "internal",
@@ -15,6 +18,9 @@
       "autoIncrement": true,
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_TEST_TOOLS": "1"
       }
     },
     "production": {

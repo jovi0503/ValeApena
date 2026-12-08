@@ -7,6 +7,8 @@ type RideReaderModule = {
   openAccessibilitySettings(): void;
   isDebugMode(): boolean;
   setDebugMode(on: boolean): void;
+  hasConsent(): boolean;
+  setConsent(on: boolean): void;
   getDumpStats(): DumpStats;
   clearDumps(): void;
   exportDumps(): Promise<string | null>;

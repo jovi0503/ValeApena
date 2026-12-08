@@ -6,6 +6,7 @@ object UberParser {
   private val PRICE = Regex("""^(?:\S )?R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)\d?(?:\s+\S{1,5}[xX])?$""")
   private val PRICE_DIGIT_LIKE = Regex("""(?<=[\d,.])[lI|]""")
   private val CEP = Regex("""\b\d{5}-\d{3}\b""")
+  private val STRAY_PREFIX = Regex("""^[^\s.]\s+(?=[\p{Lu}\d])""")
   private val LEG = Regex("""(?<![\d.,])(?:(\d{1,2}) ?h(?:oras?)?(?:\s*(\d{1,2}) ?min(?:utos?)?)?|(\d{1,3}) ?min(?:utos?)?)\s*(?:[•·*\-–.]\s*|\(\s*)?(\d{1,3}(?:[.,]\d{1,2})?) ?(km|m)\b""", RegexOption.IGNORE_CASE)
   private val RATING = Regex("""(?:^|\s)(\d[.,]\d{1,2}) ?\(\d+\)""")
   private val TRIPS_RATING = Regex("""(?<![\d.,$])([1-5][.,]\d{2})(?!\d)(?=.*(?:corridas|perfil|verif))""", RegexOption.IGNORE_CASE)
@@ -57,7 +58,7 @@ object UberParser {
           tripMin = legs[1].first,
           tripKm = legs[1].second,
           passengerRating = rating,
-          destinationText = destination,
+          destinationText = destination?.let(::cleanPlace),
         )
       } else if (legs.size == 1 && isDelivery(texts, i)) {
         val cepAt = (legAt + 1 until j).firstOrNull { CEP.containsMatchIn(texts[it]) } ?: -1
@@ -75,7 +76,7 @@ object UberParser {
           tripMin = legs[0].first,
           tripKm = legs[0].second,
           passengerRating = rating,
-          destinationText = afterRating,
+          destinationText = afterRating?.let(::cleanPlace),
         )
       }
       i = j
@@ -95,6 +96,8 @@ object UberParser {
     val km = if (unit.equals("m", ignoreCase = true)) decimal(distance) / 1000 else decimal(distance)
     return total to km
   }
+
+  private fun cleanPlace(t: String) = t.replace(STRAY_PREFIX, "").ifEmpty { t }
 
   fun looksLikeOfferCard(rawLines: List<String>): Boolean =
     rawLines.any { line -> OFFER_BUTTONS.any { line.contains(it, ignoreCase = true) } }
