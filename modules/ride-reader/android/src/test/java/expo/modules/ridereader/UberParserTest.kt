@@ -191,6 +191,7 @@ class UberParserTest {
   @Test
   fun `card na tela mesmo sem oferta legível`() {
     assertEquals(true, UberParser.looksLikeOfferCard(listOf("Envios Moto", "R$ 12,01?", "oce Aceitar")))
+    assertEquals(false, UberParser.looksLikeOfferCard(listOf("Solicitações (1) Nova", "99 Abastece", "Posto Vilas", "R$4.21", "Buscando")))
     assertEquals(false, UberParser.looksLikeOfferCard(listOf("ACUPE", "Próxima viagem: +R$ 1,50", "R$ 350 está ativo", "Você está online")))
   }
 
@@ -214,6 +215,51 @@ class UberParserTest {
           "R$ 85,40", "6 min (2.0 km)", "1 h 5 min (52.3 km)", "Rua Destino", "Aceitar",
           "R$ 70,00", "4 minutos • 1.5 km", "1 h • 40.0 km", "Rua Longe", "Aceitar",
         ),
+      ),
+    )
+  }
+
+  @Test
+  fun `99 moto com dinâmico colado no preço`() {
+    val card = listOf(
+      "X", "Moto", "2", "R$4,90 1,1x", "R$1,37/km", "0% de Taxa99 semanal",
+      "9 R$0,52 Tarifa base dinâmica incl.", "t 4,83 310 corridas O CPF e Cartão verif.",
+      "7 min (2,2 km)", "Loja Exemplo, Rua Coleta, 165 -", "Bairro", "3 min (1,4 km)",
+      "Rua Destino, 55, Bairro", "Aceitar",
+    )
+    val expected = listOf(Offer("99", 4.9, 2.2, 7.0, 1.4, 3.0, 4.83, "Rua Destino, 55, Bairro"))
+    assertEquals(expected, UberParser.parse(card, "99"))
+    val noisy = card.map { if (it == "7 min (2,2 km)") "O7 min (2,2 km)" else if (it == "R$4,90 1,1x") "R$4,90 1,x" else it }
+    assertEquals(expected, UberParser.parse(noisy, "99"))
+  }
+
+  @Test
+  fun `99 embarque em metros e nota antes das corridas`() {
+    assertEquals(
+      listOf(Offer("99", 6.8, 0.17, 4.0, 5.0, 9.0, 4.94, "Travessa Destino, 23, Bairro")),
+      UberParser.parse(
+        listOf(
+          "Bairro", "Moto", "R$6,80 41,1x", "R$1,32/km", "0% de Taxa99 semanal",
+          "9 R$0,52 Tarifa base dinâmica incl.", "Cartāão verif.", "t 4,94- 969 corridas",
+          "4 min (170 m)", "Posto Exemplo, Rua Coleta, 246 -", "Bairro", "9 min (5 km)",
+          "Travessa Destino, 23, Bairro", "Aceitar",
+        ),
+        "99",
+      ),
+    )
+  }
+
+  @Test
+  fun `99 sem dinâmico`() {
+    assertEquals(
+      listOf(Offer("99", 11.4, 2.3, 8.0, 10.4, 11.0, 4.95, "Condomínio Destino, Rua Exemplo")),
+      UberParser.parse(
+        listOf(
+          "Moto", "3", "R$11,40", "0% de Taxa99 semanal", "R$0,86 Tarifa base dinâmica incl.",
+          "t 4,95 590 corridas O Cartāão verif.", "8 min (2,3 km)", "Loja Exemplo, Rua Coleta",
+          "Salvador", "11 min (10,4 km)", "Condomínio Destino, Rua Exemplo", "- Bairro, Salvador", "Aceitar",
+        ),
+        "99",
       ),
     )
   }

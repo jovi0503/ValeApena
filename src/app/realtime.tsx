@@ -89,7 +89,7 @@ export default function RealtimeScreen() {
     if (!reader.isAccessibilityEnabled()) {
       Alert.alert(
         'Ligue a Acessibilidade primeiro',
-        'A leitura por imagem só funciona com a Acessibilidade do ValeApena ligada. É ela que percebe a Uber aberta, lê a imagem e mostra o semáforo.',
+        'A leitura por imagem só funciona com a Acessibilidade do ValeApena ligada. É ela que percebe a Uber ou a 99 aberta, lê a imagem e mostra o semáforo.',
         [
           { text: 'Agora não', style: 'cancel' },
           { text: 'Abrir configurações', onPress: () => reader.openAccessibilitySettings() },
@@ -133,13 +133,14 @@ export default function RealtimeScreen() {
 
   return (
     <Screen>
-      <ScreenTitle title="Avaliador em tempo real" subtitle="Uber · em testes" back />
+      <ScreenTitle title="Avaliador em tempo real" subtitle="Uber e 99 · em testes" back />
 
       <Card>
         <AppText variant="label">1. Acessibilidade</AppText>
         <AppText muted>
-          O ValeApena lê só a tela de ofertas do app de motorista da Uber. Nenhum outro app é lido,
-          e os dados ficam neste aparelho.
+          O ValeApena lê só as telas de oferta dos apps de motorista da Uber e da 99. Nenhum outro
+          app é lido, e os dados ficam neste aparelho. A 99 não entrega o texto da oferta para a
+          Acessibilidade, então nela o semáforo depende da leitura por imagem (passo 2).
         </AppText>
         <AppText color={status.accessibility ? colors.primary : colors.danger}>
           {status.accessibility ? 'Ligada' : 'Desligada'}
@@ -158,8 +159,8 @@ export default function RealtimeScreen() {
             <AppText variant="label">2. Leitura por imagem</AppText>
             <AppText variant="caption" muted>
               {needsCapture
-                ? 'Necessária neste aparelho: no Android 16 a Uber não entrega o texto da oferta para a Acessibilidade. O ValeApena lê a oferta pela imagem da tela, sem internet, só enquanto a Uber estiver aberta.'
-                : 'Use se o card não aparecer nas ofertas. O ValeApena lê a oferta pela imagem da tela, sem internet, só enquanto a Uber estiver aberta.'}
+                ? 'Necessária: neste Android nem a Uber nem a 99 entregam o texto da oferta para a Acessibilidade. O ValeApena lê a oferta pela imagem da tela, sem internet, só enquanto a Uber ou a 99 estiver aberta.'
+                : 'Necessária para a 99, que não entrega o texto da oferta para a Acessibilidade. O ValeApena lê a oferta pela imagem da tela, sem internet, só enquanto a Uber ou a 99 estiver aberta.'}
             </AppText>
           </View>
           <Switch
@@ -169,7 +170,7 @@ export default function RealtimeScreen() {
             accessibilityLabel="Leitura por imagem"
           />
         </View>
-        <AppText color={status.capture ? colors.primary : needsCapture ? colors.danger : undefined}>
+        <AppText color={status.capture ? colors.primary : colors.danger}>
           {status.capture ? 'Ativa' : 'Desligada'}
         </AppText>
         {status.capture && !status.accessibility ? (
@@ -211,7 +212,7 @@ export default function RealtimeScreen() {
       <Card>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <AppText variant="label">3. Gravar telas da Uber</AppText>
+            <AppText variant="label">3. Gravar telas da Uber e da 99</AppText>
             <AppText variant="caption" muted>
               Modo debug: guarda os textos da tela para ajustarmos o leitor.
             </AppText>
@@ -223,7 +224,7 @@ export default function RealtimeScreen() {
               setStatus(readStatus());
             }}
             trackColor={{ false: colors.borderStrong, true: colors.primary }}
-            accessibilityLabel="Gravar telas da Uber"
+            accessibilityLabel="Gravar telas da Uber e da 99"
           />
         </View>
         <AppText>

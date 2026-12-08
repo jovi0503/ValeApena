@@ -91,7 +91,7 @@ class ScreenCaptureService : Service() {
     }
     val notification = builder
       .setContentTitle("ValeApena lendo ofertas")
-      .setContentText("A tela só é lida enquanto a Uber estiver aberta.")
+      .setContentText("A tela só é lida enquanto a Uber ou a 99 estiver aberta.")
       .setSmallIcon(android.R.drawable.ic_menu_view)
       .setOngoing(true)
       .addAction(

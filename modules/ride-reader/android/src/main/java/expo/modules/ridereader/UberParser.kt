@@ -1,13 +1,14 @@
 package expo.modules.ridereader
 
 object UberParser {
-  const val VERSION = 7
+  const val VERSION = 8
 
-  private val PRICE = Regex("""^(?:\S )?R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)\d?$""")
+  private val PRICE = Regex("""^(?:\S )?R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)\d?(?:\s+\S{1,5}[xX])?$""")
   private val PRICE_DIGIT_LIKE = Regex("""(?<=[\d,.])[lI|]""")
   private val CEP = Regex("""\b\d{5}-\d{3}\b""")
-  private val LEG = Regex("""(?:^|\s)(?:(\d{1,2}) ?h(?:oras?)?(?:\s*(\d{1,2}) ?min(?:utos?)?)?|(\d{1,3}) ?min(?:utos?)?)\s*(?:[•·*\-–.]\s*|\(\s*)?(\d{1,3}(?:[.,]\d{1,2})?) ?km\b""", RegexOption.IGNORE_CASE)
+  private val LEG = Regex("""(?<![\d.,])(?:(\d{1,2}) ?h(?:oras?)?(?:\s*(\d{1,2}) ?min(?:utos?)?)?|(\d{1,3}) ?min(?:utos?)?)\s*(?:[•·*\-–.]\s*|\(\s*)?(\d{1,3}(?:[.,]\d{1,2})?) ?(km|m)\b""", RegexOption.IGNORE_CASE)
   private val RATING = Regex("""(?:^|\s)(\d[.,]\d{1,2}) ?\(\d+\)""")
+  private val TRIPS_RATING = Regex("""(?<![\d.,])([1-5][.,]\d{1,2})\D{0,3}\d+ corridas""", RegexOption.IGNORE_CASE)
   private val STAR_RATING = Regex("""[*★☆]\s?([1-5][.,]\d{1,2})\b(?! ?km)""")
   private val DIGIT_LIKE = Regex("""(?<=\d)[lI|]|[lI|](?=\d)|(?<![\p{L}\d])[lI|]{1,2}(?= ?min)""")
   private val BUTTONS = setOf("tenho interesse", "aceitar", "verificado")
@@ -15,7 +16,7 @@ object UberParser {
   fun normalize(raw: String): String =
     raw.replace(' ', ' ').replace(' ', ' ').replace(Regex("\\s+"), " ").trim()
 
-  fun parse(rawTexts: List<String>): List<Offer> {
+  fun parse(rawTexts: List<String>, platform: String = "uber"): List<Offer> {
     val texts = rawTexts.map(::normalize)
     val offers = mutableListOf<Offer>()
     var i = 0
@@ -39,7 +40,7 @@ object UberParser {
           if (legAt < 0) legAt = j
           if (legs.size == 2) destination = texts.getOrNull(j + 1)?.takeIf(::isFreeText)
         }
-        (RATING.find(t) ?: STAR_RATING.find(t))?.let {
+        (RATING.find(t) ?: STAR_RATING.find(t) ?: TRIPS_RATING.find(t))?.let {
           rating = decimal(it.groupValues[1])
           if (ratingAt < 0) ratingAt = j
         }
@@ -47,7 +48,7 @@ object UberParser {
       }
       if (legs.size >= 2) {
         offers += Offer(
-          platform = "uber",
+          platform = platform,
           price = price,
           pickupMin = legs[0].first,
           pickupKm = legs[0].second,
@@ -65,7 +66,7 @@ object UberParser {
         }
         val afterRating = texts.subList(from, j).firstOrNull { isFreeText(it) && !it.equals("brasil", ignoreCase = true) }
         offers += Offer(
-          platform = "uber",
+          platform = platform,
           price = price,
           pickupMin = 0.0,
           pickupKm = 0.0,
@@ -87,20 +88,24 @@ object UberParser {
 
   private fun findLeg(t: String): Pair<Double, Double>? {
     val m = LEG.find(DIGIT_LIKE.replace(t) { "1".repeat(it.value.length) }) ?: return null
-    val (hours, hourMin, min, km) = m.destructured
+    val (hours, hourMin, min, distance, unit) = m.destructured
     val total = if (hours.isEmpty()) min.toDouble() else hours.toDouble() * 60 + (hourMin.toDoubleOrNull() ?: 0.0)
-    return total to decimal(km)
+    val km = if (unit.equals("m", ignoreCase = true)) decimal(distance) / 1000 else decimal(distance)
+    return total to km
   }
 
   fun looksLikeOfferCard(rawLines: List<String>): Boolean =
-    rawLines.map(::normalize).any { it.contains("aceitar", ignoreCase = true) || priceIn(it) != null }
+    rawLines.any { line -> OFFER_BUTTONS.any { line.contains(it, ignoreCase = true) } }
+
+  private val OFFER_BUTTONS = listOf("aceitar", "tenho interesse")
 
   private fun priceIn(t: String): Double? =
     PRICE.matchEntire(PRICE_DIGIT_LIKE.replace(t, "1"))?.groupValues?.get(1)?.let(::price)
 
   private fun isFreeText(t: String) =
     t.isNotEmpty() && t.lowercase() !in BUTTONS &&
-      priceIn(t) == null && findLeg(t) == null && RATING.find(t) == null && STAR_RATING.find(t) == null
+      priceIn(t) == null && findLeg(t) == null && RATING.find(t) == null && STAR_RATING.find(t) == null &&
+      TRIPS_RATING.find(t) == null
 
   private fun price(s: String): Double =
     if (s.length >= 3 && s.none { it == ',' || it == '.' }) s.toDouble() / 100 else decimal(s)

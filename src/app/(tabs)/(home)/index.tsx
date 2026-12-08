@@ -160,6 +160,7 @@ export default function HomeScreen() {
                 Em testes na
               </AppText>
               <PlatformBadge platform="uber" />
+              <PlatformBadge platform="99" />
             </View>
           </View>
           <ChevronRight size={22} color={colors.textMuted} />

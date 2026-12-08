@@ -60,9 +60,20 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
 - **Overlay com `TYPE_ACCESSIBILITY_OVERLAY`** em vez de `TYPE_APPLICATION_OVERLAY`: uma permissão só
   (Acessibilidade), sem "sobrepor a outros apps"; o card some junto com o serviço e escapa das
   permissões extras de Xiaomi/Redmi. Toque fecha; arrastar move e a posição fica salva.
-- **Pacotes lidos (RNF02)**: só `com.ubercab.driver`, no XML de acessibilidade e em
-  `RideAccessibilityService.PACKAGES`. Para a 99 (`com.app99.driver`, confirmado num moto g 5G), somar
-  nos dois lugares.
+- **Pacotes lidos (RNF02)**: `com.ubercab.driver` e `com.app99.driver` (confirmado num moto g 5G), no XML de
+  acessibilidade e em `RideAccessibilityService.PACKAGES`. Cada pacote é lido à parte (janelas agrupadas
+  por pacote, parser escolhido pelo pacote), porque o motorista costuma rodar os dois e um pode aparecer
+  por cima do outro.
+- **99** (08/12/2026, 3 ofertas de Moto num moto g 5G com Android 11): a 99 **não entrega texto nenhum** da
+  oferta para a Acessibilidade (a árvore vem com 19 nós e zero textos), em qualquer versão do Android. Ela só
+  é lida pela imagem, e a árvore dela só é percorrida no modo debug, para gravar. O card fica na metade de
+  baixo da tela, então o corte dos 30% de cima vale para as duas (e tira o "R$0,00" de ganhos do topo). O
+  formato é o mesmo da Uber (preço, `8 min (2,3 km)` de embarque e de corrida, destino, "Aceitar"), então o
+  `UberParser` lê as duas, recebendo a plataforma pelo pacote.
+- **`UberParser` v8** (formatos vistos na 99): multiplicador do dinâmico colado no preço (`R$4,90 1,1x`,
+  `R$6,80 1,]x`); distância em metros (`4 min (170 m)` = 0,17 km); ícone grudado no trecho (`O7 min`, o
+  trecho não pode ser precedido de dígito, mas pode de letra); nota com número de corridas
+  (`t 4,94- 969 corridas`). O `R$1,37/km` e o `R$0,52 Tarifa base dinâmica incl.` não viram preço.
 - **Leitura**: cada rajada de eventos vira uma leitura após 250 ms; só janelas dos pacotes acima. Falha de
   leitura é logada e nunca derruba o serviço (RNF09).
 - **`Evaluator.kt`** espelha `src/core/types.ts`, `evaluate.ts` e `format.ts`; os dois passam pelas mesmas
@@ -139,6 +150,9 @@ Limitações conhecidas:
 - Pela acessibilidade só o Radar foi capturado; o card de oferta com "Aceitar" só foi visto pelo OCR
   (Android 16).
 - Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
+- 99: só ofertas de Moto vistas até agora; a lista "N corrida(s) nas opções de corridas" ainda não foi
+  lida. No mapa da 99 o preço do combustível do "99 Abastece" (`R$4.21`) parece preço de oferta, então o
+  card mostrado pela 99 pode demorar a sumir (some de qualquer jeito em 15 s).
 - Leitura por imagem pelo compartilhamento de tela (Android 7 a 10, ou reserva): o Android pede a
   permissão de novo a cada vez que ela é ligada e mostra o aviso de tela compartilhada; atualizar o app
   também encerra a leitura. O OCR pode errar um dígito de vez em

@@ -29,6 +29,7 @@ class RideAccessibilityService : AccessibilityService() {
   private var pending = false
   private var lastEventType = 0
   private var lastSignature = ""
+  private val lastScreens = mutableMapOf<String, String>()
   private var overlay: OverlayController? = null
   private var lastOffersKey: String? = null
   private var lastShownAt = 0L
@@ -89,17 +90,24 @@ class RideAccessibilityService : AccessibilityService() {
   private fun tickOcr(): Long {
     val now = SystemClock.elapsedRealtime()
     val reader = ocrReader(now) ?: return IDLE_TICK_MS
-    val uberOnTop = runCatching { rootInActiveWindow?.packageName?.toString() in PACKAGES }.getOrDefault(false)
-    if (!uberOnTop) {
+    val pkg = readablePackageOnTop()
+    if (pkg == null) {
       ocrEmptyStreak = 0
       return IDLE_TICK_MS
     }
-    runOcr(reader, now)
+    runOcr(reader, now, pkg)
     return OCR_TICK_MS
   }
 
-  private fun runOcr(reader: OcrReader, now: Long) {
-    if (reader.busy || now - lastA11yOfferAt < A11Y_PRIORITY_MS) return
+  private fun readablePackageOnTop(): String? {
+    val pkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() ?: return null
+    return pkg.takeIf { it in PACKAGES }
+  }
+
+  private fun readsTree(pkg: String) = pkg == UBER || (pkg in PACKAGES && DumpStore.isDebug(this))
+
+  private fun runOcr(reader: OcrReader, now: Long, pkg: String) {
+    if (reader.busy || now - lastA11yOfferAt < A11Y_PRIORITY_MS || now - lastOcrAt < OCR_MIN_GAP_MS) return
     if (shotPendingSince != 0L) {
       if (now - shotPendingSince < SHOT_TIMEOUT_MS) return
       shotId++
@@ -111,14 +119,14 @@ class RideAccessibilityService : AccessibilityService() {
     val projection = ScreenCaptureService.instance
     if (projection != null || !usesScreenshot) {
       val frame = projection?.grab() ?: return
-      readFrame(reader, frame, card, now)
+      readFrame(reader, frame, card, now, pkg)
       return
     }
-    takeShot(reader, card, now)
+    takeShot(reader, card, now, pkg)
   }
 
   @TargetApi(Build.VERSION_CODES.R)
-  private fun takeShot(reader: OcrReader, card: Rect?, startedAt: Long) {
+  private fun takeShot(reader: OcrReader, card: Rect?, startedAt: Long, pkg: String) {
     val id = ++shotId
     shotPendingSince = startedAt
     takeScreenshot(Display.DEFAULT_DISPLAY, shotExecutor, object : TakeScreenshotCallback {
@@ -144,7 +152,7 @@ class RideAccessibilityService : AccessibilityService() {
             return@post
           }
           shotSucceeded()
-          readFrame(reader, frame, card, startedAt)
+          readFrame(reader, frame, card, startedAt, pkg)
         }
       }
 
@@ -152,7 +160,11 @@ class RideAccessibilityService : AccessibilityService() {
         handler.post {
           if (id != shotId) return@post
           shotPendingSince = 0L
-          if (errorCode != ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) shotFailed("o Android recusou o print (código $errorCode)")
+          if (errorCode == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) {
+            Log.i(TAG, "print: recusado por intervalo curto")
+          } else {
+            shotFailed("o Android recusou o print (código $errorCode)")
+          }
         }
       }
     })
@@ -169,7 +181,7 @@ class RideAccessibilityService : AccessibilityService() {
     if (shotFailures == SHOT_FAILS_TO_REPORT) prefs(this).edit().putString(KEY_IMAGE_ERROR, reason).apply()
   }
 
-  private fun readFrame(reader: OcrReader, source: Bitmap, card: Rect?, startedAt: Long) {
+  private fun readFrame(reader: OcrReader, source: Bitmap, card: Rect?, startedAt: Long, pkg: String) {
     val frame = try {
       prepare(source, card)
     } catch (t: Throwable) {
@@ -182,7 +194,7 @@ class RideAccessibilityService : AccessibilityService() {
       lastFrameSavedAt = startedAt
       saveFrame(frame)
     }
-    reader.read(frame) { lines -> onOcrLines(lines, SystemClock.elapsedRealtime() - startedAt) }
+    reader.read(frame) { lines -> onOcrLines(pkg, lines, SystemClock.elapsedRealtime() - startedAt) }
   }
 
   private fun prepare(source: Bitmap, card: Rect?): Bitmap {
@@ -215,9 +227,9 @@ class RideAccessibilityService : AccessibilityService() {
   private fun ocrOnEvent() {
     if (!isImageReadingOn(this)) return
     val now = SystemClock.elapsedRealtime()
-    if (now - lastOcrAt < EVENT_OCR_MIN_MS) return
     val reader = ocr ?: return
-    runOcr(reader, now)
+    val pkg = readablePackageOnTop() ?: return
+    runOcr(reader, now, pkg)
   }
 
   private fun saveFrame(frame: Bitmap) {
@@ -231,10 +243,10 @@ class RideAccessibilityService : AccessibilityService() {
     }
   }
 
-  private fun onOcrLines(lines: List<String>, tookMs: Long) {
+  private fun onOcrLines(pkg: String, lines: List<String>, tookMs: Long) {
     try {
-      val offers = UberParser.parse(lines)
-      Log.i(TAG, "ocr: ${tookMs}ms linhas=${lines.size} ofertas=$offers texto=$lines")
+      val offers = parse(pkg, lines)
+      Log.i(TAG, "ocr $pkg: ${tookMs}ms linhas=${lines.size} ofertas=$offers texto=$lines")
       if (DumpStore.isDebug(this) && lines.isNotEmpty()) {
         val signature = "ocr:" + lines.joinToString("\n")
         if (signature != lastSignature) {
@@ -244,6 +256,7 @@ class RideAccessibilityService : AccessibilityService() {
             JSONObject()
               .put("at", System.currentTimeMillis())
               .put("source", "ocr")
+              .put("pkg", pkg)
               .put("parser", UberParser.VERSION)
               .put("lines", JSONArray(lines))
               .put("offers", offers.size)
@@ -317,10 +330,10 @@ class RideAccessibilityService : AccessibilityService() {
     pending = false
     try {
       val allRoots = windows.mapNotNull { it.root }
-      val roots = allRoots.filter { it.packageName?.toString() in PACKAGES }
-      if (roots.isEmpty()) {
+      val byPackage = allRoots.groupBy { it.packageName?.toString() ?: "?" }.filterKeys(::readsTree)
+      if (byPackage.isEmpty()) {
         val seen = allRoots.map { it.packageName?.toString() ?: "?" }.distinct()
-        Log.i(TAG, "evento ${AccessibilityEvent.eventTypeToString(lastEventType)} sem janela da Uber; janelas=$seen")
+        Log.i(TAG, "evento ${AccessibilityEvent.eventTypeToString(lastEventType)} sem janela de app de motorista; janelas=$seen")
         if (DumpStore.isDebug(this) && seen.joinToString() != lastSignature) {
           lastSignature = seen.joinToString()
           DumpStore.append(
@@ -328,44 +341,50 @@ class RideAccessibilityService : AccessibilityService() {
             JSONObject()
               .put("at", System.currentTimeMillis())
               .put("event", AccessibilityEvent.eventTypeToString(lastEventType))
-              .put("noUberWindow", true)
+              .put("noDriverWindow", true)
               .put("windows", JSONArray(seen))
               .toString(),
           )
         }
         return
       }
-
-      val nodes = JSONArray()
-      var total = 0
-      roots.forEachIndexed { w, root -> total += walk(root, 0, w, nodes) }
-
-      val texts = (0 until nodes.length()).map {
-        val n = nodes.getJSONObject(it)
-        n.optString("text").ifEmpty { n.optString("desc") }
-      }
-      val signature = texts.joinToString("\n")
-      if (signature == lastSignature) return
-      lastSignature = signature
-
-      if (DumpStore.isDebug(this)) {
-        val entry = JSONObject()
-          .put("at", System.currentTimeMillis())
-          .put("pkg", roots[0].packageName)
-          .put("event", AccessibilityEvent.eventTypeToString(lastEventType))
-          .put("parser", UberParser.VERSION)
-          .put("totalNodes", total)
-          .put("nodes", nodes)
-        DumpStore.append(this, entry.toString())
-      }
-
-      val offers = UberParser.parse(texts)
-      Log.i(TAG, "tela uber: janelas=${roots.size} nós=$total textos=${texts.size} ofertas=${offers.size} amostra=${texts.take(12)}")
-      onScreen(offers, total)
+      byPackage.forEach { (pkg, roots) -> captureApp(pkg, roots) }
     } catch (t: Throwable) {
       Log.w(TAG, "captura falhou", t)
     }
   }
+
+  private fun captureApp(pkg: String, roots: List<AccessibilityNodeInfo>) {
+    val nodes = JSONArray()
+    var total = 0
+    roots.forEachIndexed { w, root -> total += walk(root, 0, w, nodes) }
+
+    val texts = (0 until nodes.length()).map {
+      val n = nodes.getJSONObject(it)
+      n.optString("text").ifEmpty { n.optString("desc") }
+    }
+    val signature = texts.joinToString("\n")
+    if (lastScreens[pkg] == signature) return
+    lastScreens[pkg] = signature
+
+    if (DumpStore.isDebug(this)) {
+      val entry = JSONObject()
+        .put("at", System.currentTimeMillis())
+        .put("pkg", pkg)
+        .put("event", AccessibilityEvent.eventTypeToString(lastEventType))
+        .put("parser", UberParser.VERSION)
+        .put("totalNodes", total)
+        .put("nodes", nodes)
+      DumpStore.append(this, entry.toString())
+    }
+
+    val offers = parse(pkg, texts)
+    Log.i(TAG, "tela $pkg: janelas=${roots.size} nós=$total textos=${texts.size} ofertas=${offers.size} amostra=${texts.take(12)}")
+    if (pkg == UBER) onScreen(offers, total)
+  }
+
+  private fun parse(pkg: String, texts: List<String>): List<Offer> =
+    UberParser.parse(texts, if (pkg == NINETY_NINE) "99" else "uber")
 
   private fun onScreen(offers: List<Offer>, totalNodes: Int) {
     if (offers.isEmpty()) {
@@ -396,9 +415,9 @@ class RideAccessibilityService : AccessibilityService() {
     return true
   }
 
-  private fun offerKey(o: Offer) = "${o.price}|${o.pickupKm}|${o.pickupMin}|${o.tripKm}|${o.tripMin}"
+  private fun offerKey(o: Offer) = "${o.platform}|${o.price}|${o.pickupKm}|${o.pickupMin}|${o.tripKm}|${o.tripMin}"
 
-  private fun ocrKey(o: Offer) = "ocr|${o.price}"
+  private fun ocrKey(o: Offer) = "ocr|${o.platform}|${o.price}"
 
   private fun save(offers: List<Offer>, now: Long, keyOf: (Offer) -> String, window: Long) {
     savedUntil.entries.removeAll { it.value < now }
@@ -448,14 +467,16 @@ class RideAccessibilityService : AccessibilityService() {
     private const val OCR_RETRY_MS = 60_000L
     private const val FRAME_SAVE_MS = 2_000L
     private const val MAX_FRAMES = 40
-    private const val EVENT_OCR_MIN_MS = 350L
+    private const val OCR_MIN_GAP_MS = 350L
     private const val SHOT_TIMEOUT_MS = 1500L
     private const val SHOT_FAILS_TO_REPORT = 3
     private const val OCR_MAX_WIDTH = 720
     private const val KEY_IMAGE = "imageReading"
     private const val KEY_IMAGE_ERROR = "imageReadingError"
     private const val EVENT_OCR_DELAY_MS = 150L
-    val PACKAGES = setOf("com.ubercab.driver")
+    const val UBER = "com.ubercab.driver"
+    const val NINETY_NINE = "com.app99.driver"
+    val PACKAGES = setOf(UBER, NINETY_NINE)
     val usesScreenshot = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
     private fun prefs(c: Context) = c.getSharedPreferences("ride_reader", Context.MODE_PRIVATE)

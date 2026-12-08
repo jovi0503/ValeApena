@@ -8,4 +8,4 @@
   android:description="@string/ride_reader_service_description"
   android:isAccessibilityTool="false"
   android:notificationTimeout="100"
-  android:packageNames="com.ubercab.driver" />
+  android:packageNames="com.ubercab.driver,com.app99.driver" />
