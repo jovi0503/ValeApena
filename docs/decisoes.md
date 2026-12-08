@@ -8,7 +8,7 @@ documento de escopo (`escopo-avaliador-corridas.md`). Atualizar a cada mudança.
 | Decisão | Valor |
 |---|---|
 | Nome exibido | ValeApena |
-| Pacote Android | `com.valeapena.app` (não pode mudar após publicar) |
+| Pacote Android | `io.github.jovi0503.valeapena` (não pode mudar após publicar) |
 | Público | carro + moto desde o início |
 | Login | e-mail/senha; Google depois (precisa OAuth client no Google Cloud) |
 | Supabase | migrations no repo; projeto ainda não criado |

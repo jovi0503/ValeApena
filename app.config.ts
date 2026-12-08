@@ -10,7 +10,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'dark',
   platforms: ['android'],
   android: {
-    package: 'com.valeapena.app',
+    package: 'io.github.jovi0503.valeapena',
     adaptiveIcon: {
       backgroundColor: '#0B0D0C',
       foregroundImage: './assets/android-icon-foreground.png',
