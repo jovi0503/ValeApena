@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ValeApena · Confirmação de e-mail</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>ValeApena</h1>
+  <div id="ok">
+    <h2>E-mail confirmado!</h2>
+    <p>Sua conta está pronta. Volte ao app do ValeApena e entre com seu e-mail e senha.</p>
+  </div>
+  <div id="erro" hidden>
+    <h2>Este link não vale mais</h2>
+    <p>O link de confirmação expirou ou já foi usado. Se você ainda não consegue entrar, abra o app e crie a conta de novo com o mesmo e-mail para receber um link novo.</p>
+  </div>
+</main>
+<script>
+  var info = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  if (info.get('error') || info.get('error_code')) {
+    document.getElementById('ok').hidden = true;
+    document.getElementById('erro').hidden = false;
+  }
+  if (location.hash) history.replaceState(null, '', location.pathname);
+</script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ValeApena · Nova senha</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>ValeApena</h1>
+  <form id="form" hidden>
+    <h2>Crie uma nova senha</h2>
+    <label for="senha">Nova senha</label>
+    <input id="senha" type="password" autocomplete="new-password" minlength="6" required>
+    <label for="repetir">Repita a nova senha</label>
+    <input id="repetir" type="password" autocomplete="new-password" minlength="6" required>
+    <button id="salvar" type="submit">Salvar nova senha</button>
+    <p id="msg" class="msg" hidden></p>
+  </form>
+  <div id="pronto" hidden>
+    <h2>Senha alterada!</h2>
+    <p>Volte ao app do ValeApena e entre com seu e-mail e a nova senha.</p>
+  </div>
+  <div id="invalido" hidden>
+    <h2>Este link não vale mais</h2>
+    <p>O link para redefinir a senha expirou ou já foi usado. Abra o app, toque em "Esqueci a senha" e use o link do e-mail mais recente.</p>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+  var SUPABASE_URL = 'https://qyxrmnnvwmbfwwmhjnpd.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_B5m5Ew7YfBdPR-JdG0diJg_VV-NKDrs';
+
+  var info = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  var accessToken = info.get('access_token');
+  var refreshToken = info.get('refresh_token');
+  if (location.hash) history.replaceState(null, '', location.pathname);
+
+  function show(id) {
+    ['form', 'pronto', 'invalido'].forEach(function (k) { document.getElementById(k).hidden = k !== id; });
+  }
+
+  function translate(message) {
+    if (/different from the old/i.test(message)) return 'A nova senha precisa ser diferente da anterior.';
+    if (/at least/i.test(message)) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (/weak/i.test(message)) return 'Essa senha é fraca demais. Tente outra.';
+    return 'Não deu para salvar a senha. Tente de novo.';
+  }
+
+  var client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+
+  if (info.get('error') || !accessToken || !refreshToken) {
+    show('invalido');
+  } else {
+    client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }).then(function (r) {
+      show(r.error ? 'invalido' : 'form');
+    });
+  }
+
+  document.getElementById('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var senha = document.getElementById('senha').value;
+    var repetir = document.getElementById('repetir').value;
+    var msg = document.getElementById('msg');
+    var botao = document.getElementById('salvar');
+    msg.hidden = true;
+    if (senha.length < 6) {
+      msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.';
+      msg.className = 'msg erro';
+      msg.hidden = false;
+      return;
+    }
+    if (senha !== repetir) {
+      msg.textContent = 'As duas senhas não são iguais.';
+      msg.className = 'msg erro';
+      msg.hidden = false;
+      return;
+    }
+    botao.disabled = true;
+    client.auth.updateUser({ password: senha }).then(function (r) {
+      botao.disabled = false;
+      if (r.error) {
+        msg.textContent = translate(r.error.message);
+        msg.className = 'msg erro';
+        msg.hidden = false;
+        return;
+      }
+      client.auth.signOut({ scope: 'local' });
+      show('pronto');
+    });
+  });
+</script>
+</body>
+</html>
