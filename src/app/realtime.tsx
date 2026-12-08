@@ -1,10 +1,19 @@
 import { Download, Play, ScanText, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, PermissionsAndroid, Platform, StyleSheet, Switch, View } from 'react-native';
+import {
+  Alert,
+  Linking,
+  PermissionsAndroid,
+  Platform,
+  StyleSheet,
+  Switch,
+  View,
+} from 'react-native';
 
 import { RideReader, type DumpStats } from '../../modules/ride-reader';
 
 import { AppText, Button, Card, Screen, ScreenTitle } from '@/components';
+import { PRIVACY_POLICY_URL } from '@/core/links';
 import type { Offer } from '@/core/types';
 import { colors, spacing } from '@/theme';
 
@@ -181,6 +190,11 @@ export default function RealtimeScreen() {
           <AppText muted>
             Você pode desligar a qualquer momento nas configurações de Acessibilidade do Android.
           </AppText>
+          <Button
+            title="Ler a política de privacidade"
+            variant="secondary"
+            onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+          />
           <Button
             title="Concordo e continuar"
             onPress={() => {

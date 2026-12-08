@@ -3,6 +3,7 @@ import {
   Car,
   ChevronRight,
   LogOut,
+  ShieldCheck,
   SlidersHorizontal,
   Target,
   Trash2,
@@ -10,10 +11,11 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Screen, ScreenTitle, TextField } from '@/components';
 import { formatCurrency } from '@/core/format';
+import { PRIVACY_POLICY_URL } from '@/core/links';
 import { useAuthStore } from '@/stores/auth';
 import { selectActiveVehicle, useConfigStore } from '@/stores/config';
 import { usePreferencesStore } from '@/stores/preferences';
@@ -121,6 +123,19 @@ export default function SettingsScreen() {
             />
           </>
         )}
+      </Card>
+
+      <Card>
+        <AppText variant="label">Privacidade</AppText>
+        <AppText muted>
+          Quais dados o ValeApena usa, onde eles ficam e como pedir a exclusão.
+        </AppText>
+        <Button
+          title="Política de privacidade"
+          icon={ShieldCheck}
+          variant="secondary"
+          onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+        />
       </Card>
     </Screen>
   );

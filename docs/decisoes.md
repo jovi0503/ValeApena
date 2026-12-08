@@ -178,6 +178,25 @@ Limitações conhecidas:
   quando. Ainda não sabemos se o HyperOS ou o
   Android encerram a captura quando a tela bloqueia.
 
+## Conta, e-mails e privacidade
+
+- **Site no GitHub Pages** (branch `gh-pages`, https://jovi0503.github.io/ValeApena/): política de
+  privacidade (`index.html`), `confirmado.html` (destino do link de confirmação do cadastro) e
+  `redefinir-senha.html` (cria a nova senha com o supabase-js do CDN e a chave publishable). O `main`
+  continua só com o README. Links no app em `src/core/links.ts`; Configurações e o aviso da
+  Acessibilidade abrem a política.
+- **Supabase Auth**: Site URL `…/confirmado.html` e Redirect URLs `https://jovi0503.github.io/ValeApena/**`.
+  O app passa `emailRedirectTo` no cadastro e `redirectTo` no "Esqueci a senha", sem depender do Site URL.
+  O fluxo é o implícito (tokens no `#` da URL); as páginas limpam o endereço depois de ler.
+- **E-mails**: SMTP do Gmail do responsável (senha de app, `smtp.gmail.com:465`, remetente "ValeApena"),
+  porque o Supabase só deixa editar os modelos com SMTP próprio e não há domínio por enquanto. Limite do
+  Gmail: cerca de 500 e-mails por dia. Os modelos em português estão em `supabase/templates/` e são
+  colados à mão em Authentication → Emails (Confirm sign up e Reset password).
+- **Exclusão de conta**: no app (Configurações) ou por e-mail ao responsável, atendida em até 15 dias pelo
+  painel do Supabase; a política informa os dois caminhos.
+- **Backup automático desligado** (`android.allowBackup: false`): sessão e banco local não vão para o
+  backup do Google; os dados voltam pela conta ao entrar de novo.
+
 ## Desvios técnicos
 
 - **Rotas em `src/app/`** (não `app/`): convenção atual do Expo Router; mantém todo o código em `src/`.

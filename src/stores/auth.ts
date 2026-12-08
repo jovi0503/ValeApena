@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
+import { EMAIL_CONFIRMED_URL, RESET_PASSWORD_URL } from '@/core/links';
 import { isSupabaseConfigured, supabase } from '@/services/supabase';
 import { clearLocalData, syncNow } from '@/services/sync';
 import { useConfigStore } from '@/stores/config';
@@ -50,13 +51,19 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signUp: async (email, password, name) => {
     if (!supabase) return 'Supabase não configurado.';
-    const { error } = await supabase.auth.signUp({ email, password, options: { data: { name } } });
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { name }, emailRedirectTo: EMAIL_CONFIRMED_URL },
+    });
     return error ? translateError(error.message) : null;
   },
 
   resetPassword: async (email) => {
     if (!supabase) return 'Supabase não configurado.';
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: RESET_PASSWORD_URL,
+    });
     return error ? translateError(error.message) : null;
   },
 

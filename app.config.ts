@@ -19,6 +19,7 @@ const config: ExpoConfig = {
     },
     predictiveBackGestureEnabled: false,
     blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
+    allowBackup: false,
   },
   plugins: [
     'expo-router',
