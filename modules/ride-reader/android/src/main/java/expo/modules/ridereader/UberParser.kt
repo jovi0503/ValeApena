@@ -1,12 +1,12 @@
 package expo.modules.ridereader
 
 object UberParser {
-  const val VERSION = 6
+  const val VERSION = 7
 
   private val PRICE = Regex("""^(?:\S )?R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)\d?$""")
   private val PRICE_DIGIT_LIKE = Regex("""(?<=[\d,.])[lI|]""")
   private val CEP = Regex("""\b\d{5}-\d{3}\b""")
-  private val LEG = Regex("""(?:^|\s)(\d{1,3}) ?min(?:utos?)?\s*(?:[•·*\-–.]\s*|\(\s*)?(\d{1,3}(?:[.,]\d{1,2})?) ?km\b""", RegexOption.IGNORE_CASE)
+  private val LEG = Regex("""(?:^|\s)(?:(\d{1,2}) ?h(?:oras?)?(?:\s*(\d{1,2}) ?min(?:utos?)?)?|(\d{1,3}) ?min(?:utos?)?)\s*(?:[•·*\-–.]\s*|\(\s*)?(\d{1,3}(?:[.,]\d{1,2})?) ?km\b""", RegexOption.IGNORE_CASE)
   private val RATING = Regex("""(?:^|\s)(\d[.,]\d{1,2}) ?\(\d+\)""")
   private val STAR_RATING = Regex("""[*★☆]\s?([1-5][.,]\d{1,2})\b(?! ?km)""")
   private val DIGIT_LIKE = Regex("""(?<=\d)[lI|]|[lI|](?=\d)|(?<![\p{L}\d])[lI|]{1,2}(?= ?min)""")
@@ -35,7 +35,7 @@ object UberParser {
         val t = texts[j]
         val leg = findLeg(t)
         if (leg != null) {
-          legs += leg.groupValues[1].toDouble() to decimal(leg.groupValues[2])
+          legs += leg
           if (legAt < 0) legAt = j
           if (legs.size == 2) destination = texts.getOrNull(j + 1)?.takeIf(::isFreeText)
         }
@@ -85,7 +85,12 @@ object UberParser {
 
   private const val DELIVERY_LABEL_LOOKBACK = 5
 
-  private fun findLeg(t: String) = LEG.find(DIGIT_LIKE.replace(t) { "1".repeat(it.value.length) })
+  private fun findLeg(t: String): Pair<Double, Double>? {
+    val m = LEG.find(DIGIT_LIKE.replace(t) { "1".repeat(it.value.length) }) ?: return null
+    val (hours, hourMin, min, km) = m.destructured
+    val total = if (hours.isEmpty()) min.toDouble() else hours.toDouble() * 60 + (hourMin.toDoubleOrNull() ?: 0.0)
+    return total to decimal(km)
+  }
 
   fun looksLikeOfferCard(rawLines: List<String>): Boolean =
     rawLines.map(::normalize).any { it.contains("aceitar", ignoreCase = true) || priceIn(it) != null }

@@ -106,6 +106,8 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   - **Envios Moto** mostra um trecho só (a entrega inteira): se o card tem um trecho e "envio" aparece nas
     5 linhas antes do preço, ele vira oferta com busca 0 e viagem = o trecho. O destino é o primeiro
     endereço depois da linha com o CEP da coleta. Envios+ tem dois trechos e segue o formato normal.
+- **`UberParser` v7** (08/12/2026): trechos de 1 h ou mais (`1 h 5 min (52.3 km)`, `1 h • 40.0 km`) viram
+  minutos (65, 60). O formato foi deduzido, ainda não visto numa leitura real.
 - **Histórico de ofertas do OCR**: a mesma oferta lida pelo OCR é identificada só pelo preço (o resto
   varia de uma leitura para outra) e não entra de novo no histórico por 2 min.
 - **Deduplicação (RF22)**: a mesma lista de ofertas não reaparece por 20 s. **RF27**: o card some quando
@@ -123,8 +125,8 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
 
 Limitações conhecidas:
 
-- Oferta direta (tela cheia com "Aceitar") ainda não foi capturada; o parser só conhece o Radar.
-- Corridas de 1 h ou mais devem vir como "1 h 5 min"; o parser ainda não trata.
+- Pela acessibilidade só o Radar foi capturado; o card de oferta com "Aceitar" só foi visto pelo OCR
+  (Android 16).
 - Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
 - Leitura por imagem: o Android pede a permissão de novo a cada vez que ela é ligada e mostra o aviso de
   tela compartilhada; atualizar o app também encerra a leitura. O OCR pode errar um dígito de vez em
@@ -174,4 +176,3 @@ Limitações conhecidas:
   35, etanol 25, GNV 35, elétrico 30 km/kWh), gasolina R$ 6,30, recarga em casa R$ 1,00/kWh e na rua
   R$ 2,50/kWh com 80% em casa, 200 km/dia carro / 150 moto. O cadastro pede só nome, tipo e próprio/alugado;
   o resto é opcional e cai nessas médias quando vazio.
-- Pacotes dos apps de motorista (`app_config`): `com.ubercab.driver` e `com.app99.driver` — confirmar no aparelho.

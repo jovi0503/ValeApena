@@ -203,6 +203,22 @@ class UberParserTest {
   }
 
   @Test
+  fun `corrida de 1 hora ou mais`() {
+    assertEquals(
+      listOf(
+        Offer("uber", 85.4, 2.0, 6.0, 52.3, 65.0, null, "Rua Destino"),
+        Offer("uber", 70.0, 1.5, 4.0, 40.0, 60.0, null, "Rua Longe"),
+      ),
+      UberParser.parse(
+        listOf(
+          "R$ 85,40", "6 min (2.0 km)", "1 h 5 min (52.3 km)", "Rua Destino", "Aceitar",
+          "R$ 70,00", "4 minutos • 1.5 km", "1 h • 40.0 km", "Rua Longe", "Aceitar",
+        ),
+      ),
+    )
+  }
+
+  @Test
   fun `card sem o segundo trecho não vira oferta`() {
     assertEquals(emptyList<Offer>(), UberParser.parse(listOf("R$ 8,07", "4 min • 1.1 km", "Tenho interesse")))
   }
