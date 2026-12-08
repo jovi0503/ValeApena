@@ -107,7 +107,7 @@ class RideAccessibilityService : AccessibilityService() {
   private fun readsTree(pkg: String) = pkg == UBER || (pkg in PACKAGES && DumpStore.isDebug(this))
 
   private fun runOcr(reader: OcrReader, now: Long, pkg: String) {
-    if (reader.busy || now - lastA11yOfferAt < A11Y_PRIORITY_MS || now - lastOcrAt < OCR_MIN_GAP_MS) return
+    if (reader.busy || now - lastA11yOfferAt < A11Y_PRIORITY_MS || now - lastOcrAt < SHOT_GAP_MS) return
     if (shotPendingSince != 0L) {
       if (now - shotPendingSince < SHOT_TIMEOUT_MS) return
       shotId++
@@ -460,14 +460,14 @@ class RideAccessibilityService : AccessibilityService() {
     private const val OCR_SAVE_DEDUPE_MS = 2 * 60_000L
     private const val MIN_NODES_TO_HIDE = 20
     private const val IDLE_TICK_MS = 1500L
-    private const val OCR_TICK_MS = 900L
+    private val SHOT_GAP_MS = if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) 1000L else 350L
+    private val OCR_TICK_MS = maxOf(900L, SHOT_GAP_MS + 50)
     private const val A11Y_PRIORITY_MS = 3000L
     private const val OCR_CROP_TOP = 0.3f
-    private const val OCR_EMPTY_TO_HIDE = 2
+    private const val OCR_EMPTY_TO_HIDE = 1
     private const val OCR_RETRY_MS = 60_000L
     private const val FRAME_SAVE_MS = 2_000L
     private const val MAX_FRAMES = 40
-    private const val OCR_MIN_GAP_MS = 350L
     private const val SHOT_TIMEOUT_MS = 1500L
     private const val SHOT_FAILS_TO_REPORT = 3
     private const val OCR_MAX_WIDTH = 720

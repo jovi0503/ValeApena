@@ -265,6 +265,30 @@ class UberParserTest {
   }
 
   @Test
+  fun `99 entrega moto com nota sem corridas e ícone antes do destino`() {
+    assertEquals(
+      listOf(Offer("99", 10.4, 2.3, 9.0, 7.9, 17.0, 4.91, "Rua Destino, 35, Bairro")),
+      UberParser.parse(
+        listOf(
+          "Bairro", "Entrega Moto", "R$10,40", "O 4,91 Perfil Premium", "9 min (2,3 km)",
+          "Rua Coleta, 84, Bairro", "17 min (7,9 km)", "D", "Rua Destino, 35, Bairro", "Aceitar",
+        ),
+        "99",
+      ),
+    )
+    assertEquals(
+      listOf(Offer("99", 5.2, 1.6, 6.0, 3.1, 6.0, 4.95, "Rua Destino, 18, Bairro")),
+      UberParser.parse(
+        listOf(
+          "Entrega Moto", "R$5,20", "4,95 O Cartão verif.", "6min (1,6 km)", "Loja Exemplo, Rua Coleta, 317 -",
+          "di", "Bairro", "6 min (3,1 km)", "Rua Destino, 18, Bairro", "Aceitar",
+        ),
+        "99",
+      ),
+    )
+  }
+
+  @Test
   fun `card sem o segundo trecho não vira oferta`() {
     assertEquals(emptyList<Offer>(), UberParser.parse(listOf("R$ 8,07", "4 min • 1.1 km", "Tenho interesse")))
   }

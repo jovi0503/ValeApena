@@ -74,6 +74,16 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   `R$6,80 1,]x`); distância em metros (`4 min (170 m)` = 0,17 km); ícone grudado no trecho (`O7 min`, o
   trecho não pode ser precedido de dígito, mas pode de letra); nota com número de corridas
   (`t 4,94- 969 corridas`). O `R$1,37/km` e o `R$0,52 Tarifa base dinâmica incl.` não viram preço.
+- **`UberParser` v9** (08/12/2026, 9 ofertas de Moto e Entrega Moto da 99): a nota também é lida quando vem
+  só com "Perfil" ou "verif." (`O 4,91 Perfil Premium`, `4,95 O Cartão verif.`, comum nas entregas); o
+  destino é a primeira linha com 3+ caracteres nas duas depois do 2º trecho (o ícone vira `D` às vezes).
+- **Quando o card do OCR some**: só conta como oferta na tela se aparecer o botão ("Aceitar" ou "Tenho
+  interesse"); preço solto não conta, porque o mapa da 99 mostra o preço do combustível (`R$4.21`). Uma
+  leitura sem o botão já fecha o card; se foi engano, a leitura seguinte mostra de novo.
+- **Intervalo do print**: no Android 11 o `takeScreenshot()` só aceita um pedido por segundo (nas versões
+  seguintes, ~3 por segundo); pedir a cada 0,9 s fazia metade ser recusada (`intervalo curto` no log) e a
+  leitura caía para ~1,8 s. O intervalo mínimo é 1 s no Android 11 e 350 ms nos outros, e o ciclo é
+  1,05 s no Android 11 e 0,9 s nos outros.
 - **Leitura**: cada rajada de eventos vira uma leitura após 250 ms; só janelas dos pacotes acima. Falha de
   leitura é logada e nunca derruba o serviço (RNF09).
 - **`Evaluator.kt`** espelha `src/core/types.ts`, `evaluate.ts` e `format.ts`; os dois passam pelas mesmas
@@ -150,9 +160,8 @@ Limitações conhecidas:
 - Pela acessibilidade só o Radar foi capturado; o card de oferta com "Aceitar" só foi visto pelo OCR
   (Android 16).
 - Ofertas lidas sem veículo ou regra ativa são descartadas na importação.
-- 99: só ofertas de Moto vistas até agora; a lista "N corrida(s) nas opções de corridas" ainda não foi
-  lida. No mapa da 99 o preço do combustível do "99 Abastece" (`R$4.21`) parece preço de oferta, então o
-  card mostrado pela 99 pode demorar a sumir (some de qualquer jeito em 15 s).
+- 99: só Moto e Entrega Moto vistas até agora (carro, Food e a lista "N corrida(s) nas opções de
+  corridas" ainda não).
 - Leitura por imagem pelo compartilhamento de tela (Android 7 a 10, ou reserva): o Android pede a
   permissão de novo a cada vez que ela é ligada e mostra o aviso de tela compartilhada; atualizar o app
   também encerra a leitura. O OCR pode errar um dígito de vez em

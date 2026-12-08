@@ -1,14 +1,14 @@
 package expo.modules.ridereader
 
 object UberParser {
-  const val VERSION = 8
+  const val VERSION = 9
 
   private val PRICE = Regex("""^(?:\S )?R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)\d?(?:\s+\S{1,5}[xX])?$""")
   private val PRICE_DIGIT_LIKE = Regex("""(?<=[\d,.])[lI|]""")
   private val CEP = Regex("""\b\d{5}-\d{3}\b""")
   private val LEG = Regex("""(?<![\d.,])(?:(\d{1,2}) ?h(?:oras?)?(?:\s*(\d{1,2}) ?min(?:utos?)?)?|(\d{1,3}) ?min(?:utos?)?)\s*(?:[•·*\-–.]\s*|\(\s*)?(\d{1,3}(?:[.,]\d{1,2})?) ?(km|m)\b""", RegexOption.IGNORE_CASE)
   private val RATING = Regex("""(?:^|\s)(\d[.,]\d{1,2}) ?\(\d+\)""")
-  private val TRIPS_RATING = Regex("""(?<![\d.,])([1-5][.,]\d{1,2})\D{0,3}\d+ corridas""", RegexOption.IGNORE_CASE)
+  private val TRIPS_RATING = Regex("""(?<![\d.,$])([1-5][.,]\d{2})(?!\d)(?=.*(?:corridas|perfil|verif))""", RegexOption.IGNORE_CASE)
   private val STAR_RATING = Regex("""[*★☆]\s?([1-5][.,]\d{1,2})\b(?! ?km)""")
   private val DIGIT_LIKE = Regex("""(?<=\d)[lI|]|[lI|](?=\d)|(?<![\p{L}\d])[lI|]{1,2}(?= ?min)""")
   private val BUTTONS = setOf("tenho interesse", "aceitar", "verificado")
@@ -38,7 +38,9 @@ object UberParser {
         if (leg != null) {
           legs += leg
           if (legAt < 0) legAt = j
-          if (legs.size == 2) destination = texts.getOrNull(j + 1)?.takeIf(::isFreeText)
+          if (legs.size == 2) {
+            destination = texts.subList(j + 1, minOf(j + 3, texts.size)).firstOrNull { it.length >= 3 && isFreeText(it) }
+          }
         }
         (RATING.find(t) ?: STAR_RATING.find(t) ?: TRIPS_RATING.find(t))?.let {
           rating = decimal(it.groupValues[1])
