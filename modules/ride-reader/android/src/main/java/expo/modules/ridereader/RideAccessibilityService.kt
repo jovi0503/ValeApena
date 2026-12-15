@@ -8,6 +8,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -47,6 +49,18 @@ class RideAccessibilityService : AccessibilityService() {
   private var shotPendingSince = 0L
   private var shotFailures = 0
   private val blackout = Paint().apply { color = Color.BLACK }
+  private val ocrRetry = Runnable { ocrOnEvent() }
+  private var burstUntil = 0L
+  private var soundShotPending = false
+  private val soundShot = Runnable {
+    soundShotPending = false
+    burstUntil = SystemClock.elapsedRealtime() + BURST_MS
+    handler.removeCallbacks(ocrRetry)
+    ocrOnEvent()
+  }
+  private val soundWatch = object : AudioManager.AudioPlaybackCallback() {
+    override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) = onSound()
+  }
   private val ocrTick = object : Runnable {
     override fun run() {
       val delay = if (isImageReadingOn(this@RideAccessibilityService)) tickOcr() else IDLE_TICK_MS
@@ -58,11 +72,25 @@ class RideAccessibilityService : AccessibilityService() {
     overlay = OverlayController(this)
     instance = this
     handler.postDelayed(ocrTick, IDLE_TICK_MS)
+    if (limitedShots) audio().registerAudioPlaybackCallback(soundWatch, handler)
+  }
+
+  private fun audio() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+  private fun onSound() {
+    if (!isImageReadingOn(this) || readablePackageOnTop() != NINETY_NINE) return
+    if (soundShotPending) return
+    soundShotPending = true
+    Log.i(TAG, "som: a 99 tocou; lendo a tela")
+    handler.postDelayed(soundShot, SOUND_DELAY_MS)
   }
 
   override fun onDestroy() {
     instance = null
     handler.removeCallbacks(ocrTick)
+    handler.removeCallbacks(ocrRetry)
+    handler.removeCallbacks(soundShot)
+    if (limitedShots) audio().unregisterAudioPlaybackCallback(soundWatch)
     shotExecutor.shutdown()
     ocr?.close()
     ocr = null
@@ -97,7 +125,11 @@ class RideAccessibilityService : AccessibilityService() {
       return IDLE_TICK_MS
     }
     runOcr(reader, now, pkg)
-    return OCR_TICK_MS
+    return when {
+      !limitedShots || ScreenCaptureService.instance != null -> OCR_TICK_MS
+      shownByOcr || now < burstUntil -> LIMITED_SHOT_GAP_MS
+      else -> LIMITED_IDLE_TICK_MS
+    }
   }
 
   private fun readablePackageOnTop(): String? {
@@ -107,10 +139,11 @@ class RideAccessibilityService : AccessibilityService() {
 
   private fun readsTree(pkg: String) = pkg == UBER || (pkg in PACKAGES && DumpStore.isDebug(this))
 
-  private fun runOcr(reader: OcrReader, now: Long, pkg: String) {
-    if (reader.busy || now - lastA11yOfferAt < A11Y_PRIORITY_MS || now - lastOcrAt < SHOT_GAP_MS) return
+  private fun runOcr(reader: OcrReader, now: Long, pkg: String): Boolean {
+    if (now - lastA11yOfferAt < A11Y_PRIORITY_MS) return true
+    if (reader.busy || now - lastOcrAt < shotGap()) return false
     if (shotPendingSince != 0L) {
-      if (now - shotPendingSince < SHOT_TIMEOUT_MS) return
+      if (now - shotPendingSince < SHOT_TIMEOUT_MS) return false
       shotId++
       shotPendingSince = 0L
       shotFailed("o Android não respondeu ao print")
@@ -119,12 +152,16 @@ class RideAccessibilityService : AccessibilityService() {
     val card = overlay?.bounds()
     val projection = ScreenCaptureService.instance
     if (projection != null || !usesScreenshot) {
-      val frame = projection?.grab() ?: return
+      val frame = projection?.grab() ?: return true
       readFrame(reader, frame, card, now, pkg)
-      return
+      return true
     }
     takeShot(reader, card, now, pkg)
+    return true
   }
+
+  private fun shotGap() =
+    if (limitedShots && ScreenCaptureService.instance == null) LIMITED_SHOT_GAP_MS else SHOT_GAP_MS
 
   @TargetApi(Build.VERSION_CODES.R)
   private fun takeShot(reader: OcrReader, card: Rect?, startedAt: Long, pkg: String) {
@@ -230,7 +267,10 @@ class RideAccessibilityService : AccessibilityService() {
     val now = SystemClock.elapsedRealtime()
     val reader = ocr ?: return
     val pkg = readablePackageOnTop() ?: return
-    runOcr(reader, now, pkg)
+    if (!runOcr(reader, now, pkg)) {
+      handler.removeCallbacks(ocrRetry)
+      handler.postDelayed(ocrRetry, OCR_BUSY_RETRY_MS)
+    }
   }
 
   private fun saveFrame(frame: Bitmap) {
@@ -267,7 +307,11 @@ class RideAccessibilityService : AccessibilityService() {
       }
       if (offers.isNotEmpty()) {
         ocrEmptyStreak = 0
-        if (presentOffers(offers, fromOcr = true)) shownByOcr = true
+        if (SystemClock.elapsedRealtime() - lastA11yOfferAt < A11Y_PRIORITY_MS) return
+        if (presentOffers(offers, fromOcr = true)) {
+          shownByOcr = true
+          Log.i(TAG, "ocr: card da $pkg em ${tookMs}ms (print + leitura)")
+        }
         return
       }
       if (UberParser.looksLikeOfferCard(lines)) {
@@ -418,7 +462,7 @@ class RideAccessibilityService : AccessibilityService() {
 
   private fun offerKey(o: Offer) = "${o.platform}|${o.price}|${o.pickupKm}|${o.pickupMin}|${o.tripKm}|${o.tripMin}"
 
-  private fun ocrKey(o: Offer) = "ocr|${o.platform}|${o.price}"
+  private fun ocrKey(o: Offer) = "ocr|${o.platform}|${o.pickupKm}|${o.pickupMin}|${o.tripKm}|${o.tripMin}"
 
   private fun save(offers: List<Offer>, now: Long, keyOf: (Offer) -> String, window: Long) {
     savedUntil.entries.removeAll { it.value < now }
@@ -461,8 +505,8 @@ class RideAccessibilityService : AccessibilityService() {
     private const val OCR_SAVE_DEDUPE_MS = 2 * 60_000L
     private const val MIN_NODES_TO_HIDE = 20
     private const val IDLE_TICK_MS = 1500L
-    private val SHOT_GAP_MS = if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) 1000L else 350L
-    private val OCR_TICK_MS = maxOf(900L, SHOT_GAP_MS + 50)
+    private const val SHOT_GAP_MS = 350L
+    private const val OCR_TICK_MS = 400L
     private const val A11Y_PRIORITY_MS = 3000L
     private const val OCR_CROP_TOP = 0.3f
     private const val OCR_EMPTY_TO_HIDE = 1
@@ -475,10 +519,16 @@ class RideAccessibilityService : AccessibilityService() {
     private const val KEY_IMAGE = "imageReading"
     private const val KEY_IMAGE_ERROR = "imageReadingError"
     private const val EVENT_OCR_DELAY_MS = 150L
+    private const val OCR_BUSY_RETRY_MS = 100L
+    private const val LIMITED_SHOT_GAP_MS = 1050L
+    private const val LIMITED_IDLE_TICK_MS = 5000L
+    private const val BURST_MS = 4000L
+    private const val SOUND_DELAY_MS = 250L
     const val UBER = "com.ubercab.driver"
     const val NINETY_NINE = "com.app99.driver"
     val PACKAGES = setOf(UBER, NINETY_NINE)
     val usesScreenshot = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    private val limitedShots = Build.VERSION.SDK_INT == Build.VERSION_CODES.R
 
     private fun prefs(c: Context) = c.getSharedPreferences("ride_reader", Context.MODE_PRIVATE)
 

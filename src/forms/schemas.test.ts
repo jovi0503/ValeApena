@@ -2,9 +2,11 @@ import { DEFAULT_FUEL_PRICE, DEFAULT_RULES, DEFAULT_VEHICLE } from '@/core/rules
 import type { Vehicle } from '@/db/models';
 
 import {
+  consumptionWarning,
   formToOffer,
   formToRuleSetInput,
   formToVehicleInput,
+  minProfitWarning,
   offerFormDefaults,
   offerSchema,
   parseAvoidList,
@@ -159,5 +161,30 @@ describe('oferta manual', () => {
     expect(offerSchema.safeParse({ ...form, price: '' }).success).toBe(false);
     expect(offerSchema.safeParse({ ...form, passengerRating: '6' }).success).toBe(false);
     expect(offerSchema.safeParse({ ...form, price: 'abc' }).success).toBe(false);
+  });
+});
+
+describe('avisos de valores fora do comum', () => {
+  it('barra recarga em casa acima de R$ 3/kWh', () => {
+    const base = { ...vehicleFormDefaults('car'), name: 'Dolphin', fuelType: 'electric' as const };
+    expect(vehicleSchema.safeParse({ ...base, chargeHomePrice: '0,95' }).success).toBe(true);
+    const r = vehicleSchema.safeParse({ ...base, chargeHomePrice: '20' });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toMatch(/kWh custa perto de R\$ 1/);
+  });
+
+  it('avisa consumo longe do típico', () => {
+    expect(consumptionWarning('car', 'electric', '6,5')).toBeUndefined();
+    expect(consumptionWarning('car', 'electric', '12')).toMatch(/6,5 km\/kWh/);
+    expect(consumptionWarning('moto', 'gasoline', '2,9')).toBeDefined();
+    expect(consumptionWarning('moto', 'gasoline', '')).toBeUndefined();
+  });
+
+  it('avisa lucro mínimo alto e barra regras absurdas', () => {
+    expect(minProfitWarning('10')).toBeUndefined();
+    expect(minProfitWarning('26,5')).toBeUndefined();
+    expect(minProfitWarning('35')).toBeDefined();
+    const regras = rulesToForm({ ...DEFAULT_RULES.car, name: 'Padrão', platform: null });
+    expect(rulesSchema.safeParse({ ...regras, minPerKm: '50' }).success).toBe(false);
   });
 });

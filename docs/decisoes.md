@@ -81,9 +81,15 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   interesse"); preço solto não conta, porque o mapa da 99 mostra o preço do combustível (`R$4.21`). Uma
   leitura sem o botão já fecha o card; se foi engano, a leitura seguinte mostra de novo.
 - **Intervalo do print**: no Android 11 o `takeScreenshot()` só aceita um pedido por segundo (nas versões
-  seguintes, ~3 por segundo); pedir a cada 0,9 s fazia metade ser recusada (`intervalo curto` no log) e a
-  leitura caía para ~1,8 s. O intervalo mínimo é 1 s no Android 11 e 350 ms nos outros, e o ciclo é
-  1,05 s no Android 11 e 0,9 s nos outros.
+  seguintes, ~3 por segundo). A 99 não dispara evento de acessibilidade quando a oferta aparece (15/12/2026,
+  moto g 5G: 3 eventos em 2 min, nenhum nas ofertas), então o card só sai no próximo ciclo; com ciclo de
+  1,15 s o atraso variava de 0,35 a 1,5 s. Do Android 12 em diante o ciclo é de 0,4 s (mínimo de 350 ms
+  entre prints). No Android 11 o leitor escuta o som da oferta da 99 (`AudioPlaybackCallback`, sem
+  permissão) e tira o print 250 ms depois (no vídeo, a oferta aparece ~130 ms depois do som; o print na hora
+  pegava a tela em transição). Sem som, o ciclo é de 5 s para sobrar folga no limite de 1 print por segundo,
+  e cai para 1,05 s por 4 s depois do som e enquanto o card está na tela. O MediaProjection no
+  Android 11 também resolvia (testado: 134 a 349 ms), mas exige o aviso de compartilhar tela e a
+  notificação fixa.
 - **Leitura**: cada rajada de eventos vira uma leitura após 250 ms; só janelas dos pacotes acima. Falha de
   leitura é logada e nunca derruba o serviço (RNF09).
 - **`Evaluator.kt`** espelha `src/core/types.ts`, `evaluate.ts` e `format.ts`; os dois passam pelas mesmas

@@ -26,7 +26,12 @@ import { formatCurrency, formatNumber } from '@/core/format';
 import { DEFAULT_CHARGING, DEFAULT_FUEL_PRICE, DEFAULT_VEHICLE } from '@/core/rules';
 import type { FuelType, VehicleType } from '@/core/types';
 import { toVehicleCosts, type VehicleInput } from '@/db/models';
-import { formToVehicleInput, vehicleSchema, type VehicleForm } from '@/forms/schemas';
+import {
+  consumptionWarning,
+  formToVehicleInput,
+  vehicleSchema,
+  type VehicleForm,
+} from '@/forms/schemas';
 import { fuelTypeLabel, fuelUnit, vehicleTypeLabel } from '@/i18n/labels';
 import { colors, spacing } from '@/theme';
 
@@ -180,6 +185,7 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
             suffix={unit.consumption}
             numeric
             placeholder={formatNumber(DEFAULT_VEHICLE[type].kmPerUnit[fuelType], 1, true)}
+            warning={consumptionWarning(type, fuelType, values.kmPerUnit ?? '')}
           />
           {fuelType === 'electric' ? (
             <>
@@ -188,18 +194,20 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
                 name="chargeHomePrice"
                 label="Recarga em casa"
                 icon={House}
-                suffix={unit.price.replace('R$', '')}
+                suffix={unit.price}
                 numeric
                 placeholder={formatNumber(DEFAULT_FUEL_PRICE.electric, 2)}
+                hint="Preço de 1 kWh na conta de luz. Ex.: 0,95"
               />
               <FormFieldRow
                 control={control}
                 name="chargePublicPrice"
                 label="Recarga na rua"
                 icon={PlugZap}
-                suffix={unit.price.replace('R$', '')}
+                suffix={unit.price}
                 numeric
                 placeholder={formatNumber(DEFAULT_CHARGING.publicPrice, 2)}
+                hint="Preço de 1 kWh no carregador da rua. Ex.: 2,50"
               />
               <FormFieldRow
                 control={control}
@@ -217,7 +225,7 @@ export function VehicleFormView({ initial, submitLabel, onSubmit }: Props) {
               name="fuelPrice"
               label="Preço do combustível"
               icon={Coins}
-              suffix={unit.price.replace('R$', '')}
+              suffix={unit.price}
               numeric
               placeholder={formatNumber(DEFAULT_FUEL_PRICE[fuelType], 2)}
             />

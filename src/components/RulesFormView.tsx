@@ -20,6 +20,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { RuleSetInput } from '@/db/models';
 import {
   formToRuleSetInput,
+  minProfitWarning,
   parseAvoidList,
   PLATFORM_ALL,
   rulesSchema,
@@ -54,6 +55,7 @@ export function RulesFormView({ initial, submitLabel, onSubmit }: Props) {
   const [saving, setSaving] = useState(false);
   const [showAvoid, setShowAvoid] = useState(false);
   const avoidList = parseAvoidList(useWatch({ control, name: 'avoidDestinations' }));
+  const minProfit = useWatch({ control, name: 'minProfit' });
 
   const submit = handleSubmit(async (form) => {
     setSaving(true);
@@ -120,6 +122,8 @@ export function RulesFormView({ initial, submitLabel, onSubmit }: Props) {
         step={0.5}
         decimals={2}
         prefix="R$"
+        hint="O que sobra no bolso, já descontado o custo do veículo."
+        warning={minProfitWarning(minProfit ?? '')}
       />
       <RuleSlider
         control={control}

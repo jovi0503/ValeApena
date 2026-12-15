@@ -10,8 +10,9 @@ import {
 } from '@/core/rules';
 import type { FuelType, Offer, Platform, Rules, VehicleType } from '@/core/types';
 import type { RuleSetInput, Vehicle, VehicleInput } from '@/db/models';
+import { fuelUnit } from '@/i18n/labels';
 
-type NumOpts = { min?: number; max?: number; gt?: number; integer?: boolean };
+type NumOpts = { min?: number; max?: number; gt?: number; integer?: boolean; maxMsg?: string };
 
 function checkNumber(s: string, o: NumOpts): string | null {
   const n = parseDecimal(s);
@@ -20,8 +21,29 @@ function checkNumber(s: string, o: NumOpts): string | null {
   if (o.gt !== undefined && !(n > o.gt))
     return `Precisa ser maior que ${formatNumber(o.gt, 2, true)}`;
   if (o.min !== undefined && n < o.min) return `Mínimo ${formatNumber(o.min, 2, true)}`;
-  if (o.max !== undefined && n > o.max) return `Máximo ${formatNumber(o.max, 2, true)}`;
+  if (o.max !== undefined && n > o.max)
+    return o.maxMsg ?? `Máximo ${formatNumber(o.max, 2, true)}`;
   return null;
+}
+
+export const MIN_PROFIT_WARN = 30;
+
+export function consumptionWarning(
+  type: VehicleType,
+  fuelType: FuelType,
+  value: string,
+): string | undefined {
+  const n = parseDecimal(value);
+  if (value.trim() === '' || Number.isNaN(n)) return undefined;
+  const typical = DEFAULT_VEHICLE[type].kmPerUnit[fuelType];
+  if (n >= typical * 0.5 && n <= typical * 1.7) return undefined;
+  return `Fora do comum: o normal fica perto de ${formatNumber(typical, 1, true)} ${fuelUnit[fuelType].consumption}. Confira no painel do veículo.`;
+}
+
+export function minProfitWarning(value: string): string | undefined {
+  const n = parseDecimal(value);
+  if (Number.isNaN(n) || n <= MIN_PROFIT_WARN) return undefined;
+  return 'Alto para a maioria das corridas. Lucro é o que sobra depois do custo, não o valor da corrida.';
 }
 
 const num = (o: NumOpts = {}) =>
@@ -57,8 +79,17 @@ export const vehicleSchema = z.object({
   fuelType: z.enum(['gasoline', 'ethanol', 'cng', 'electric']),
   kmPerUnit: optionalNum({ gt: 0, max: 200 }),
   fuelPrice: optionalNum({ gt: 0, max: 100 }),
-  chargeHomePrice: optionalNum({ gt: 0, max: 20 }),
-  chargePublicPrice: optionalNum({ gt: 0, max: 20 }),
+  chargeHomePrice: optionalNum({
+    gt: 0,
+    max: 3,
+    maxMsg:
+      'Alto demais: em casa o kWh custa perto de R$ 1. Se você sabe o valor da recarga inteira, divida pelos kWh carregados.',
+  }),
+  chargePublicPrice: optionalNum({
+    gt: 0,
+    max: 5,
+    maxMsg: 'Alto demais: na rua o kWh costuma custar de R$ 2 a R$ 3.',
+  }),
   chargeHomePct: optionalNum({ min: 0, max: 100 }),
   maintenancePerKm: optionalNum({ min: 0, max: 10 }),
   depreciationPerKm: optionalNum({ min: 0, max: 10 }),
@@ -143,9 +174,9 @@ export const PLATFORM_ALL = 'all' as const;
 export const rulesSchema = z.object({
   name: z.string().trim().min(1, 'Dê um nome (ex.: Padrão, Noite)'),
   platform: z.enum([PLATFORM_ALL, 'uber', '99']),
-  minPerKm: num({ min: 0, max: 50 }),
-  minPerHour: num({ min: 0, max: 1000 }),
-  minProfit: num({ min: 0, max: 1000 }),
+  minPerKm: num({ min: 0, max: 10 }),
+  minPerHour: num({ min: 0, max: 300 }),
+  minProfit: num({ min: 0, max: 100 }),
   maxPickupKm: num({ min: 0, max: 100 }),
   maxPickupMin: num({ min: 0, max: 120, integer: true }),
   minRating: optionalNum({ min: 1, max: 5 }),

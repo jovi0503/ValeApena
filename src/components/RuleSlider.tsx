@@ -7,6 +7,7 @@ import { formatNumber, parseDecimal } from '@/core/format';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 import { AppText } from './AppText';
+import { FieldMessage } from './TextField';
 
 type Props<T extends FieldValues> = {
   control: Control<T>;
@@ -19,6 +20,8 @@ type Props<T extends FieldValues> = {
   decimals: number;
   prefix?: string;
   suffix?: string;
+  hint?: string;
+  warning?: string;
 };
 
 export function RuleSlider<T extends FieldValues>({
@@ -32,6 +35,8 @@ export function RuleSlider<T extends FieldValues>({
   decimals,
   prefix,
   suffix,
+  hint,
+  warning,
 }: Props<T>) {
   const { field, fieldState } = useController({ control, name });
   const parsed = parseDecimal(String(field.value ?? ''));
@@ -81,11 +86,7 @@ export function RuleSlider<T extends FieldValues>({
         thumbTintColor={colors.primary}
         accessibilityLabel={`${label} (controle deslizante)`}
       />
-      {fieldState.error ? (
-        <AppText variant="caption" color={colors.danger}>
-          {fieldState.error.message}
-        </AppText>
-      ) : null}
+      <FieldMessage error={fieldState.error?.message} warning={warning} hint={hint} />
     </View>
   );
 }

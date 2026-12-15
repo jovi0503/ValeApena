@@ -39,10 +39,21 @@ type RowProps = TextInputProps & {
   label: string;
   icon: LucideIcon;
   error?: string;
+  warning?: string;
+  hint?: string;
   suffix?: string;
 };
 
-export function FieldRow({ label, icon: Icon, error, suffix, style, ...rest }: RowProps) {
+export function FieldRow({
+  label,
+  icon: Icon,
+  error,
+  warning,
+  hint,
+  suffix,
+  style,
+  ...rest
+}: RowProps) {
   return (
     <View>
       <View style={[styles.row, error ? styles.rowError : null]}>
@@ -64,7 +75,7 @@ export function FieldRow({ label, icon: Icon, error, suffix, style, ...rest }: R
           ) : null}
         </View>
       </View>
-      <FieldMessage error={error} />
+      <FieldMessage error={error} warning={warning} hint={hint} />
     </View>
   );
 }
@@ -87,11 +98,26 @@ export function RowShell({
   );
 }
 
-function FieldMessage({ error, hint }: { error?: string; hint?: string }) {
+export function FieldMessage({
+  error,
+  warning,
+  hint,
+}: {
+  error?: string;
+  warning?: string;
+  hint?: string;
+}) {
   if (error) {
     return (
       <AppText variant="caption" color={colors.danger} style={styles.message}>
         {error}
+      </AppText>
+    );
+  }
+  if (warning) {
+    return (
+      <AppText variant="caption" color={colors.traffic.yellow} style={styles.message}>
+        {warning}
       </AppText>
     );
   }
