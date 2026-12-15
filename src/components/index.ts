@@ -7,6 +7,7 @@ export { EvaluationCard } from './EvaluationCard';
 export { IconBadge } from './IconBadge';
 export { Logo } from './Logo';
 export { OfferListItem, formatDateTime } from './OfferListItem';
+export { ReaderDisclosure } from './ReaderDisclosure';
 export { RuleSlider } from './RuleSlider';
 export { RulesFormView } from './RulesFormView';
 export { Screen } from './Screen';

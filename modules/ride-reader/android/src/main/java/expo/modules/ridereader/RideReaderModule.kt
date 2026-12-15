@@ -3,7 +3,9 @@ package expo.modules.ridereader
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import org.json.JSONObject
@@ -19,6 +21,18 @@ class RideReaderModule : Module() {
     context.startActivity(
       Intent(context, ScreenCaptureRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     )
+  }
+
+  private fun tryStart(intent: Intent): Boolean =
+    try {
+      context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      true
+    } catch (t: Throwable) {
+      false
+    }
+
+  private fun openAppDetails() {
+    tryStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
   }
 
   override fun definition() = ModuleDefinition {
@@ -72,6 +86,32 @@ class RideReaderModule : Module() {
 
     Function("stopScreenCapture") { RideAccessibilityService.setImageReading(context, false) }
 
+    Function("isBatteryUnrestricted") {
+      val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+      pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+
+    Function("isXiaomi") { Build.MANUFACTURER.lowercase() in XIAOMI_BRANDS }
+
+    Function("openBatterySettings") {
+      val label = context.applicationInfo.loadLabel(context.packageManager).toString()
+      val miui = Intent("miui.intent.action.HIDDEN_APPS_CONFIG_ACTIVITY")
+        .setClassName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity")
+        .putExtra("package_name", context.packageName)
+        .putExtra("package_label", label)
+      if (!tryStart(miui)) openAppDetails()
+    }
+
+    Function("openAutostartSettings") {
+      val miui = Intent().setClassName(
+        "com.miui.securitycenter",
+        "com.miui.permcenter.autostart.AutoStartManagementActivity",
+      )
+      if (!tryStart(miui)) openAppDetails()
+    }
+
+    Function("openAppSettings") { openAppDetails() }
+
     Function("syncConfig") { json: String? -> ConfigCache.save(context, json) }
 
     Function("readOffers") { OfferQueue.read(context) }
@@ -83,5 +123,9 @@ class RideReaderModule : Module() {
       service.onOffer(ConfigCache.parseOffer(JSONObject(json)))
       true
     }
+  }
+
+  private companion object {
+    val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
   }
 }

@@ -2,6 +2,7 @@ package expo.modules.ridereader
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -286,6 +287,79 @@ class UberParserTest {
         "99",
       ),
     )
+  }
+
+  @Test
+  fun `99 entrega moto com nota numa linha depois do perfil`() {
+    assertEquals(
+      listOf(Offer("99", 6.4, 2.3, 9.0, 4.1, 8.0, 4.87, "Loja Destino - Bairro, Avenida")),
+      UberParser.parse(
+        listOf(
+          "Entrega Moto", "R$6,40", "Perfil Essencial", "4,87", "9 min (2,3 km)", "LOJA COLETA -",
+          "REVENDEDOR EXEMPLO", "8 min (4,1 km)", "Loja Destino - Bairro, Avenida", "Centenário, 2786", "Aceitar",
+        ),
+        "99",
+      ),
+    )
+    assertEquals(
+      listOf(Offer("99", 12.8, 3.3, 11.0, 8.6, 19.0, 4.92, "Rua Destino, 290, Bairro")),
+      UberParser.parse(
+        listOf(
+          "Entrega Moto", "R$12,80", "Preço x1,1", "4,92", "Perfil Essencial", "11 min (3,3 km)",
+          "Rua Coleta, 10", "19 min (8,6 km)", "Rua Destino, 290, Bairro", "Aceitar",
+        ),
+        "99",
+      ),
+    )
+  }
+
+  @Test
+  fun `uber pacote com um trecho e destino depois da foto da entrega`() {
+    assertEquals(
+      listOf(Offer("uber", 16.19, 0.0, 0.0, 14.7, 34.0, null, "R. Destino, 275,")),
+      UberParser.parse(
+        listOf(
+          "Bairro", "Pacote", "X", "R$ 16,19", "O 34 min (14.7 km)", "O 395- LOJA COLETA (2HS)",
+          "a Foto da entrega", "R. Destino, 275,", "Bairro", "Salvador", "Aceitar",
+        ),
+      ),
+    )
+    assertEquals(
+      listOf(Offer("uber", 12.88, 0.0, 0.0, 13.2, 33.0, null, "R. Destino, 62,")),
+      UberParser.parse(
+        listOf(
+          "Pacote", "X", "V", "PE", "R$ 12,88", "ra", "O 33 min (13.2 km)", "O LOJA",
+          "2 Confirmação do usuário", "a Foto da entrega", "R. Destino, 62,", "Aceitar",
+        ),
+      ),
+    )
+  }
+
+  @Test
+  fun `envios ignora confirmação do usuário ao achar o destino`() {
+    assertEquals(
+      listOf(Offer("uber", 14.18, 0.0, 0.0, 13.9, 35.0, 4.93, "Rua Destino, 474,")),
+      UberParser.parse(
+        listOf(
+          "Envios Moto", "X", "R$ 14,18", "9 35 min (13.9 km)", "Rua Coleta, 10 -", "Bairro", "Salvador -",
+          "BA", "40000-000", "Brasil", "★ 4,93 (79)", "2 Confirmação do usuário", "Rua Destino, 474,",
+          "Bairro", "Salvador", "Aceitar",
+        ),
+      ),
+    )
+  }
+
+  @Test
+  fun `99 com cifrão lido como S e contagem no lugar do botão`() {
+    val lines = listOf(
+      "Moto", "RS9,40 1,9x", "R$1,62/km", "t 4,89 676 corridas", "CPF e Cartão verif.", "6 min (1,7 km)",
+      "Rua Coleta, s/n", "9 min (4,1 km)", "Rua Destino, 44, Bairro", "Tentando encontrar (3s)",
+    )
+    assertEquals(
+      listOf(Offer("99", 9.4, 1.7, 6.0, 4.1, 9.0, 4.89, "Rua Destino, 44, Bairro")),
+      UberParser.parse(lines, "99"),
+    )
+    assertTrue(UberParser.looksLikeOfferCard(lines))
   }
 
   @Test

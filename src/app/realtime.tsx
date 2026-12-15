@@ -1,19 +1,21 @@
-import { Download, Play, ScanText, Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import {
-  Alert,
-  Linking,
-  PermissionsAndroid,
-  Platform,
-  StyleSheet,
-  Switch,
-  View,
-} from 'react-native';
+  BatteryFull,
+  Download,
+  ListChecks,
+  Lock,
+  Play,
+  ScanText,
+  Trash2,
+} from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, StyleSheet, Switch, View } from 'react-native';
 
-import { RideReader, type DumpStats } from '../../modules/ride-reader';
+import { RideReader } from '../../modules/ride-reader';
 
-import { AppText, Button, Card, Screen, ScreenTitle } from '@/components';
+import { AppText, Button, Card, ReaderDisclosure, Screen, ScreenTitle } from '@/components';
 import { PRIVACY_POLICY_URL } from '@/core/links';
+import { requestNotifications, useReaderStatus } from '@/hooks/useReaderStatus';
 import type { Offer } from '@/core/types';
 import { colors, spacing } from '@/theme';
 
@@ -25,40 +27,17 @@ const SAMPLE_OFFERS: Offer[] = [
 
 const TEST_TOOLS = process.env.EXPO_PUBLIC_TEST_TOOLS === '1';
 
-type Status = {
-  consent: boolean;
-  accessibility: boolean;
-  capture: boolean;
-  imageError: string | null;
-  debug: boolean;
-  dumps: DumpStats;
-};
-
 const ANDROID_16 = 36;
 
-function readStatus(): Status | null {
-  if (!RideReader) return null;
-  return {
-    consent: RideReader.hasConsent(),
-    accessibility: RideReader.isAccessibilityEnabled(),
-    capture: RideReader.isScreenCaptureActive(),
-    imageError: RideReader.getImageReadingError(),
-    debug: RideReader.isDebugMode(),
-    dumps: RideReader.getDumpStats(),
-  };
-}
-
 export default function RealtimeScreen() {
-  const [status, setStatus] = useState(readStatus);
+  const { status, refresh } = useReaderStatus(2000);
   const [sample, setSample] = useState(0);
 
   useEffect(() => {
     if (!TEST_TOOLS && RideReader?.isDebugMode()) RideReader.setDebugMode(false);
-    const id = setInterval(() => setStatus(readStatus()), 2000);
-    return () => clearInterval(id);
   }, []);
 
-  if (!RideReader || !status) {
+  if (!RideReader) {
     return (
       <Screen>
         <ScreenTitle title="Avaliador em tempo real" back />
@@ -68,6 +47,8 @@ export default function RealtimeScreen() {
       </Screen>
     );
   }
+
+  if (!status) return null;
 
   const reader = RideReader;
   const { dumps } = status;
@@ -88,16 +69,14 @@ export default function RealtimeScreen() {
   const viaScreenshot = reader.usesScreenshot();
 
   const startScreenSharing = async () => {
-    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-      await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-    }
+    await requestNotifications();
     reader.startScreenSharing();
   };
 
   const toggleCapture = async (on: boolean) => {
     if (!on) {
       reader.stopScreenCapture();
-      setStatus(readStatus());
+      refresh();
       return;
     }
     if (!reader.hasConsent()) {
@@ -119,8 +98,9 @@ export default function RealtimeScreen() {
       return;
     }
     if (viaScreenshot) {
+      await requestNotifications();
       reader.startScreenCapture();
-      setStatus(readStatus());
+      refresh();
       return;
     }
     await startScreenSharing();
@@ -147,7 +127,7 @@ export default function RealtimeScreen() {
         style: 'destructive',
         onPress: () => {
           reader.clearDumps();
-          setStatus(readStatus());
+          refresh();
         },
       },
     ]);
@@ -160,36 +140,17 @@ export default function RealtimeScreen() {
         back
       />
 
+      <Button
+        title="Guia passo a passo"
+        icon={ListChecks}
+        variant="secondary"
+        onPress={() => router.push('/realtime-guide')}
+      />
+
       {status.consent ? null : (
         <Card highlight>
           <AppText variant="label">Antes de ligar: como o ValeApena usa a Acessibilidade</AppText>
-          <AppText>
-            O ValeApena usa o serviço de Acessibilidade do Android para ler as ofertas de corrida
-            que aparecem nos apps de motorista da Uber e da 99 e mostrar por cima delas o semáforo
-            que diz se a corrida vale a pena.
-          </AppText>
-          <AppText muted>
-            • O que é lido: preço, distâncias e tempos da busca e da viagem, nota do passageiro e
-            endereço de destino da oferta.
-          </AppText>
-          <AppText muted>
-            • Só as telas dos apps da Uber e da 99 são lidas. Nenhum outro app, mensagem ou senha.
-          </AppText>
-          <AppText muted>
-            • Quando a oferta não vem em texto, o ValeApena lê a imagem dessas telas no próprio
-            celular, sem enviar a imagem para lugar nenhum.
-          </AppText>
-          <AppText muted>
-            • O ValeApena não toca na tela, não aceita nem recusa corridas por você.
-          </AppText>
-          <AppText muted>
-            • As ofertas lidas entram no seu histórico neste aparelho e são guardadas na sua conta
-            do ValeApena para você ver os relatórios. Elas não são vendidas nem compartilhadas com
-            terceiros.
-          </AppText>
-          <AppText muted>
-            Você pode desligar a qualquer momento nas configurações de Acessibilidade do Android.
-          </AppText>
+          <ReaderDisclosure />
           <Button
             title="Ler a política de privacidade"
             variant="secondary"
@@ -199,7 +160,7 @@ export default function RealtimeScreen() {
             title="Concordo e continuar"
             onPress={() => {
               reader.setConsent(true);
-              setStatus(readStatus());
+              refresh();
               if (!reader.isAccessibilityEnabled()) reader.openAccessibilitySettings();
             }}
           />
@@ -281,11 +242,38 @@ export default function RealtimeScreen() {
         )}
       </Card>
 
+      <Card>
+        <AppText variant="label">3. Bateria sem restrições</AppText>
+        <AppText variant="caption" muted>
+          {status.xiaomi
+            ? 'Celulares Xiaomi, Redmi e POCO pausam apps em segundo plano. Sem este ajuste, o semáforo para de aparecer quando você troca entre a Uber e a 99. Na tela que abrir, escolha "Sem restrições".'
+            : 'Alguns celulares pausam apps em segundo plano. Sem este ajuste, o semáforo pode parar de aparecer quando você troca entre a Uber e a 99. Em "Bateria", escolha "Sem restrições" (ou "Não otimizar").'}
+        </AppText>
+        <AppText color={status.battery ? colors.primary : colors.danger}>
+          {status.battery ? 'Sem restrições' : 'Com restrições'}
+        </AppText>
+        {status.battery ? null : (
+          <Button
+            title="Abrir bateria do ValeApena"
+            icon={BatteryFull}
+            onPress={() => reader.openBatterySettings()}
+          />
+        )}
+        {status.xiaomi ? (
+          <Button
+            title="Abrir início automático"
+            icon={Lock}
+            variant="secondary"
+            onPress={() => reader.openAutostartSettings()}
+          />
+        ) : null}
+      </Card>
+
       {TEST_TOOLS ? (
         <Card>
           <View style={styles.row}>
             <View style={styles.flex}>
-              <AppText variant="label">3. Gravar telas da Uber e da 99</AppText>
+              <AppText variant="label">4. Gravar telas da Uber e da 99</AppText>
               <AppText variant="caption" muted>
                 Modo debug: guarda os textos da tela para ajustarmos o leitor.
               </AppText>
@@ -294,7 +282,7 @@ export default function RealtimeScreen() {
               value={status.debug}
               onValueChange={(on) => {
                 reader.setDebugMode(on);
-                setStatus(readStatus());
+                refresh();
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
               accessibilityLabel="Gravar telas da Uber e da 99"
@@ -323,7 +311,7 @@ export default function RealtimeScreen() {
       ) : null}
 
       <Card>
-        <AppText variant="label">{TEST_TOOLS ? '4' : '3'}. Testar o semáforo</AppText>
+        <AppText variant="label">{TEST_TOOLS ? '5' : '4'}. Testar o semáforo</AppText>
         <AppText variant="caption" muted>
           Mostra o card por cima da tela com uma oferta de exemplo, avaliada com seu veículo e suas
           regras. Toque no card para fechar ou arraste para mudar de lugar.

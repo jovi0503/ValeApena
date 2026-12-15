@@ -170,6 +170,22 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   texto da tela (`ocr …`, `tela …`) só saem com o modo debug ligado.
 - **`SYSTEM_ALERT_WINDOW` bloqueada** (`android.blockedPermissions`): vinha de dependência e não é usada;
   o card é `TYPE_ACCESSIBILITY_OVERLAY`.
+- **Xiaomi/HyperOS congela o app em segundo plano** (GreezeManager/SmartPower, ~3 s depois de o app
+  sumir da tela), inclusive o serviço de Acessibilidade. Defesas: `ReadingService` em primeiro plano
+  (`specialUse`, notificação "ValeApena lendo ofertas" com "Parar") enquanto a leitura por imagem estiver
+  ligada no Android 11+, e o guia/tela do avaliador pedindo bateria "Sem restrições" (abre direto a tela
+  do MIUI) e início automático. `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` não é usada por causa da política
+  da Play.
+- **Leitura presa do ML Kit**: se uma leitura passa de 3 s, o leitor é descartado e recriado, e o resultado
+  atrasado é ignorado.
+- **Ruído do OCR entre leituras**: com o card aberto, uma leitura com o mesmo preço e só um número
+  diferente (ex.: "11 km" no lugar de "1.1 km") não troca o card nem grava de novo no histórico. A nota
+  que aparece numa leitura seguinte completa o card. "RS" é aceito como "R$", e "Tentando encontrar" da
+  99 mantém o card aberto.
+- **Guia "Configurar o avaliador"** (`/realtime-guide`): abre sozinho na primeira vez que o Início aparece
+  (se algo não estiver pronto) e fica no botão "Guia passo a passo" do avaliador. Cada passo abre a tela
+  certa do Android e confere sozinho quando volta: aviso, Acessibilidade, notificação, leitura, bateria,
+  início automático (Xiaomi) e teste do semáforo.
 
 Limitações conhecidas:
 

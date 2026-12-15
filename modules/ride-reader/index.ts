@@ -19,6 +19,11 @@ type RideReaderModule = {
   startScreenCapture(): void;
   startScreenSharing(): void;
   stopScreenCapture(): void;
+  isBatteryUnrestricted(): boolean;
+  isXiaomi(): boolean;
+  openBatterySettings(): void;
+  openAutostartSettings(): void;
+  openAppSettings(): void;
   syncConfig(json: string | null): void;
   simulateOffer(json: string): boolean;
   readOffers(): string;

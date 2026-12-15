@@ -1,6 +1,7 @@
 package expo.modules.ridereader
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.util.Log
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
@@ -14,8 +15,14 @@ class OcrReader {
   var busy = false
     private set
 
+  @Volatile
+  private var busySince = 0L
+
+  fun busyFor(now: Long) = if (busy) now - busySince else 0L
+
   fun read(bitmap: Bitmap, onLines: (List<String>) -> Unit) {
     busy = true
+    busySince = SystemClock.elapsedRealtime()
     recognizer.process(InputImage.fromBitmap(bitmap, 0))
       .addOnSuccessListener { onLines(lines(it)) }
       .addOnFailureListener { Log.w(TAG, "ocr falhou", it) }

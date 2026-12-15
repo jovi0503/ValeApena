@@ -34,6 +34,8 @@ class RideAccessibilityService : AccessibilityService() {
   private val lastScreens = mutableMapOf<String, String>()
   private var overlay: OverlayController? = null
   private var lastOffersKey: String? = null
+  private var lastShownRated = false
+  private var lastShownOffers: List<Offer> = emptyList()
   private var lastShownAt = 0L
   private val savedUntil = mutableMapOf<String, Long>()
   private var ocr: OcrReader? = null
@@ -72,13 +74,14 @@ class RideAccessibilityService : AccessibilityService() {
     overlay = OverlayController(this)
     instance = this
     handler.postDelayed(ocrTick, IDLE_TICK_MS)
+    if (usesScreenshot && isImageReadingOn(this)) ReadingService.start(this)
     if (limitedShots) audio().registerAudioPlaybackCallback(soundWatch, handler)
   }
 
   private fun audio() = getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
   private fun onSound() {
-    if (!isImageReadingOn(this) || readablePackageOnTop() != NINETY_NINE) return
+    if (!isImageReadingOn(this) || !DumpStore.hasConsent(this) ||readablePackageOnTop() != NINETY_NINE) return
     if (soundShotPending) return
     soundShotPending = true
     Log.i(TAG, "som: a 99 tocou; lendo a tela")
@@ -87,6 +90,7 @@ class RideAccessibilityService : AccessibilityService() {
 
   override fun onDestroy() {
     instance = null
+    ReadingService.stop(this)
     handler.removeCallbacks(ocrTick)
     handler.removeCallbacks(ocrRetry)
     handler.removeCallbacks(soundShot)
@@ -141,6 +145,12 @@ class RideAccessibilityService : AccessibilityService() {
 
   private fun runOcr(reader: OcrReader, now: Long, pkg: String): Boolean {
     if (now - lastA11yOfferAt < A11Y_PRIORITY_MS) return true
+    if (reader.busyFor(now) > OCR_STUCK_MS) {
+      Log.w(TAG, "ocr: leitura presa há ${reader.busyFor(now)}ms; reiniciando o leitor")
+      runCatching { reader.close() }
+      if (ocr === reader) ocr = null
+      return false
+    }
     if (reader.busy || now - lastOcrAt < shotGap()) return false
     if (shotPendingSince != 0L) {
       if (now - shotPendingSince < SHOT_TIMEOUT_MS) return false
@@ -232,7 +242,7 @@ class RideAccessibilityService : AccessibilityService() {
       lastFrameSavedAt = startedAt
       saveFrame(frame)
     }
-    reader.read(frame) { lines -> onOcrLines(pkg, lines, SystemClock.elapsedRealtime() - startedAt) }
+    reader.read(frame) { lines -> if (ocr === reader) onOcrLines(pkg, lines, SystemClock.elapsedRealtime() - startedAt) }
   }
 
   private fun prepare(source: Bitmap, card: Rect?): Bitmap {
@@ -263,7 +273,7 @@ class RideAccessibilityService : AccessibilityService() {
   }
 
   private fun ocrOnEvent() {
-    if (!isImageReadingOn(this)) return
+    if (!isImageReadingOn(this) || !DumpStore.hasConsent(this)) return
     val now = SystemClock.elapsedRealtime()
     val reader = ocr ?: return
     val pkg = readablePackageOnTop() ?: return
@@ -447,18 +457,31 @@ class RideAccessibilityService : AccessibilityService() {
 
   private fun presentOffers(offers: List<Offer>, fromOcr: Boolean = false): Boolean {
     val now = SystemClock.elapsedRealtime()
+    val rated = offers.all { it.passengerRating != null }
+    if (fromOcr && lastOffersKey != null && now - lastShownAt < DEDUPE_MS && (lastShownRated || !rated) &&
+      offers.size == lastShownOffers.size && offers.zip(lastShownOffers).all { (a, b) -> nearlySame(a, b) }
+    ) {
+      lastShownAt = now
+      return false
+    }
     val keyOf: (Offer) -> String = if (fromOcr) ::ocrKey else ::offerKey
     save(offers, now, keyOf, if (fromOcr) OCR_SAVE_DEDUPE_MS else SAVE_DEDUPE_MS)
     val key = offers.joinToString(";", transform = keyOf)
-    if (key == lastOffersKey && now - lastShownAt < DEDUPE_MS) {
+    if (key == lastOffersKey && now - lastShownAt < DEDUPE_MS && (lastShownRated || !rated)) {
       lastShownAt = now
       return false
     }
     if (!show(offers)) return false
     lastOffersKey = key
+    lastShownRated = rated
+    lastShownOffers = offers
     lastShownAt = now
     return true
   }
+
+  private fun nearlySame(a: Offer, b: Offer) =
+    a.platform == b.platform && a.price == b.price &&
+      listOf(a.pickupKm == b.pickupKm, a.pickupMin == b.pickupMin, a.tripKm == b.tripKm, a.tripMin == b.tripMin).count { it } >= 3
 
   private fun offerKey(o: Offer) = "${o.platform}|${o.price}|${o.pickupKm}|${o.pickupMin}|${o.tripKm}|${o.tripMin}"
 
@@ -514,6 +537,7 @@ class RideAccessibilityService : AccessibilityService() {
     private const val FRAME_SAVE_MS = 2_000L
     private const val MAX_FRAMES = 40
     private const val SHOT_TIMEOUT_MS = 1500L
+    private const val OCR_STUCK_MS = 3000L
     private const val SHOT_FAILS_TO_REPORT = 3
     private const val OCR_MAX_WIDTH = 720
     private const val KEY_IMAGE = "imageReading"
@@ -538,6 +562,7 @@ class RideAccessibilityService : AccessibilityService() {
     fun setImageReading(c: Context, on: Boolean) {
       prefs(c).edit().putBoolean(KEY_IMAGE, on).remove(KEY_IMAGE_ERROR).apply()
       if (!on) ScreenCaptureService.stop(c)
+      if (on && usesScreenshot) ReadingService.start(c) else ReadingService.stop(c)
     }
 
     fun imageReadingError(c: Context): String? = prefs(c).getString(KEY_IMAGE_ERROR, null)

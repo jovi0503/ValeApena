@@ -157,6 +157,22 @@ Used only as a fallback for the real-time ride offer evaluator, mainly on Androi
 
 **Vídeo:** pode ser o mesmo da Acessibilidade, se mostrar a "Leitura por imagem" sendo ligada. O ideal é gravar num Android 10 ou anterior, ou usar o botão "Usar compartilhamento de tela" que aparece quando o print falha.
 
+## 5b. Declaração de serviço em primeiro plano (uso especial)
+
+Também em Conteúdo do app → Permissões de serviço em primeiro plano. Aparece porque o app declara `FOREGROUND_SERVICE_SPECIAL_USE` para o serviço `ReadingService`, que fica ativo enquanto a leitura de ofertas estiver ligada (Android 11 ou mais novo) e mostra a notificação fixa "ValeApena lendo ofertas" com o botão "Parar".
+
+**Tipo:** Uso especial (Special use).
+
+**Descrição (inglês):**
+
+```
+The special use foreground service runs only while the driver has turned on the real-time ride offer reader in the app. It keeps the reader process active while the driver switches between the Uber Driver and 99 Driver apps, so the AccessibilityService can read a new ride offer and show the profit overlay within the few seconds the offer stays on screen. Without it, some manufacturers (for example Xiaomi, Redmi and POCO) freeze the app in the background and the overlay stops appearing. The service does no work of its own: it does not read the screen, use the network or collect data. A persistent notification "ValeApena lendo ofertas" with a "Parar" (stop) action is shown while it runs, and turning the reader off in the app or in the notification stops it immediately. None of the other foreground service types describe this use: it is not media playback, location, data sync, a phone call or media projection.
+```
+
+**Impacto se o serviço for adiado ou interrompido:** o sistema congela o leitor, e o motorista deixa de ver a avaliação das ofertas que chegam enquanto ele troca de app.
+
+**Vídeo:** o mesmo da Acessibilidade, mostrando a notificação "ValeApena lendo ofertas" depois de ligar a leitura (passo 5 do roteiro).
+
 ## 6. Roteiro do vídeo de demonstração
 
 **Formato:** gravação da tela do celular (gravador de tela do próprio Android), em pé, de 1 a 2 minutos, sem cortes nos passos 3 a 6. Envie ao YouTube como **não listado** e use o link nas declarações.
@@ -169,10 +185,10 @@ Used only as a fallback for the real-time ride offer evaluator, mainly on Androi
 **Passo a passo:**
 
 1. **(0:00) Abertura:** abra o ValeApena e entre com a conta de teste. Mostre o Início por 2 ou 3 segundos.
-2. **(0:10) Avaliador:** toque em "Avaliador em tempo real".
-3. **(0:15) Aviso de destaque:** o card "Antes de ligar: como o ValeApena usa a Acessibilidade" aparece. Role devagar para mostrar o texto inteiro e o botão "Ler a política de privacidade". Toque em **"Concordo e continuar"**.
-4. **(0:35) Configurações do Android:** o app abre a Acessibilidade. Toque em "ValeApena – avaliador de corridas", ligue a chave e aceite o aviso do sistema. Volte ao app.
-5. **(0:50) Leitura por imagem:** mostre "Acessibilidade: Ligada" e toque em **"Ligar leitura por imagem"**. Se for o compartilhamento de tela, mostre o diálogo do sistema sendo aceito e a notificação "ValeApena lendo ofertas".
+2. **(0:10) Guia:** no primeiro acesso, o guia "Configurar o avaliador" abre sozinho. Se já foi visto, toque em "Avaliador em tempo real" → "Guia passo a passo". Mostre o passo 1 e toque em "Continuar".
+3. **(0:15) Aviso de destaque:** o passo "Como o ValeApena usa a Acessibilidade" aparece. Role devagar para mostrar o texto inteiro e o botão "Ler a política de privacidade". Toque em **"Concordo"**.
+4. **(0:35) Configurações do Android:** toque em "Abrir Acessibilidade", depois em "ValeApena – avaliador de corridas", ligue a chave e aceite o aviso do sistema. Volte ao app: o passo fica "Pronto" e o guia avança.
+5. **(0:50) Leitura:** permita a notificação, toque em **"Ligar leitura"** e mostre a notificação "ValeApena lendo ofertas" com o botão "Parar". Se for o compartilhamento de tela, mostre o diálogo do sistema sendo aceito.
 6. **(1:00) Oferta real:** abra o app de motorista e espere uma oferta. Quando ela chegar, o semáforo aparece por cima. Deixe 3 ou 4 segundos para ver o resultado. **Não toque em nada:** mostre que o ValeApena não aceita nem recusa a corrida, e que a oferta expira ou é recusada pelo motorista no próprio app.
 7. **(1:20) Histórico:** volte ao ValeApena e abra o Histórico de ofertas com a oferta registrada.
 8. **(1:30) Desligar:** mostre que dá para desligar a leitura por imagem no app e a Acessibilidade nas configurações do Android.

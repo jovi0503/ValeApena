@@ -1,16 +1,20 @@
 package expo.modules.ridereader
 
 object UberParser {
-  const val VERSION = 9
+  const val VERSION = 10
 
-  private val PRICE = Regex("""^(?:\S )?R\$ ?(\d{1,4}(?:[.,]\d{1,2})?)\d?(?:\s+\S{1,5}[xX])?$""")
+  private val PRICE = Regex("""^(?:\S )?R[S$] ?(\d{1,4}(?:[.,]\d{1,2})?)\d?(?:\s+\S{1,5}[xX])?$""")
   private val PRICE_DIGIT_LIKE = Regex("""(?<=[\d,.])[lI|]""")
+  private val DELIVERY_LABEL = Regex("""envio|pacote""", RegexOption.IGNORE_CASE)
+  private val REQUIREMENT_TAG = Regex("""foto da entrega|confirma.{0,8}usu""", RegexOption.IGNORE_CASE)
   private val CEP = Regex("""\b\d{5}-\d{3}\b""")
   private val STRAY_PREFIX = Regex("""^[^\s.]\s+(?=[\p{Lu}\d])""")
   private val LEG = Regex("""(?<![\d.,])(?:(\d{1,2}) ?h(?:oras?)?(?:\s*(\d{1,2}) ?min(?:utos?)?)?|(\d{1,3}) ?min(?:utos?)?)\s*(?:[•·*\-–.]\s*|\(\s*)?(\d{1,3}(?:[.,]\d{1,2})?) ?(km|m)\b""", RegexOption.IGNORE_CASE)
   private val RATING = Regex("""(?:^|\s)(\d[.,]\d{1,2}) ?\(\d+\)""")
   private val TRIPS_RATING = Regex("""(?<![\d.,$])([1-5][.,]\d{2})(?!\d)(?=.*(?:corridas|perfil|verif))""", RegexOption.IGNORE_CASE)
-  private val STAR_RATING = Regex("""[*★☆]\s?([1-5][.,]\d{1,2})\b(?! ?km)""")
+  private val BARE_RATING = Regex("""^([1-5][.,]\d{2})$""")
+  private val PROFILE_TEXT = Regex("""corridas|perfil|verif""", RegexOption.IGNORE_CASE)
+  private val STAR_RATING =Regex("""[*★☆]\s?([1-5][.,]\d{1,2})\b(?! ?km)""")
   private val DIGIT_LIKE = Regex("""(?<=\d)[lI|]|[lI|](?=\d)|(?<![\p{L}\d])[lI|]{1,2}(?= ?min)""")
   private val BUTTONS = setOf("tenho interesse", "aceitar", "verificado")
 
@@ -43,7 +47,7 @@ object UberParser {
             destination = texts.subList(j + 1, minOf(j + 3, texts.size)).firstOrNull { it.length >= 3 && isFreeText(it) }
           }
         }
-        (RATING.find(t) ?: STAR_RATING.find(t) ?: TRIPS_RATING.find(t))?.let {
+        (RATING.find(t) ?: STAR_RATING.find(t) ?: TRIPS_RATING.find(t) ?: bareRatingAfterProfile(texts, j))?.let {
           rating = decimal(it.groupValues[1])
           if (ratingAt < 0) ratingAt = j
         }
@@ -62,12 +66,14 @@ object UberParser {
         )
       } else if (legs.size == 1 && isDelivery(texts, i)) {
         val cepAt = (legAt + 1 until j).firstOrNull { CEP.containsMatchIn(texts[it]) } ?: -1
+        val photoAt = (legAt + 1 until j).lastOrNull { REQUIREMENT_TAG.containsMatchIn(texts[it]) } ?: -1
         val from = when {
           cepAt >= 0 -> cepAt + 1
+          photoAt >= 0 -> photoAt + 1
           ratingAt > legAt -> ratingAt + 1
           else -> j
         }
-        val afterRating = texts.subList(from, j).firstOrNull { isFreeText(it) && !it.equals("brasil", ignoreCase = true) }
+        val afterRating = texts.subList(from, j).firstOrNull { isFreeText(it) && !it.equals("brasil", ignoreCase = true) && !REQUIREMENT_TAG.containsMatchIn(it) }
         offers += Offer(
           platform = platform,
           price = price,
@@ -85,7 +91,7 @@ object UberParser {
   }
 
   private fun isDelivery(texts: List<String>, priceAt: Int) =
-    texts.subList(maxOf(0, priceAt - DELIVERY_LABEL_LOOKBACK), priceAt).any { it.contains("envio", ignoreCase = true) }
+    texts.subList(maxOf(0, priceAt - DELIVERY_LABEL_LOOKBACK), priceAt).any { DELIVERY_LABEL.containsMatchIn(it) }
 
   private const val DELIVERY_LABEL_LOOKBACK = 5
 
@@ -102,10 +108,15 @@ object UberParser {
   fun looksLikeOfferCard(rawLines: List<String>): Boolean =
     rawLines.any { line -> OFFER_BUTTONS.any { line.contains(it, ignoreCase = true) } }
 
-  private val OFFER_BUTTONS = listOf("aceitar", "tenho interesse")
+  private val OFFER_BUTTONS = listOf("aceitar", "tenho interesse", "tentando encontrar")
 
   private fun priceIn(t: String): Double? =
     PRICE.matchEntire(PRICE_DIGIT_LIKE.replace(t, "1"))?.groupValues?.get(1)?.let(::price)
+
+  private fun bareRatingAfterProfile(texts: List<String>, i: Int): MatchResult? =
+    if (texts.getOrNull(i - 1)?.let(PROFILE_TEXT::containsMatchIn) == true ||
+      texts.getOrNull(i + 1)?.let(PROFILE_TEXT::containsMatchIn) == true
+    ) BARE_RATING.find(texts[i]) else null
 
   private fun isFreeText(t: String) =
     t.isNotEmpty() && t.lowercase() !in BUTTONS &&

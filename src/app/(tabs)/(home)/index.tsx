@@ -11,8 +11,10 @@ import {
   Target,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+
+import { RideReader } from '../../../../modules/ride-reader';
 
 import {
   AppText,
@@ -68,6 +70,18 @@ export default function HomeScreen() {
     averageDailyNet(offers.filter((o) => o.detectedAt < todayStart)),
   );
   const goal = goalProgress(today.net, dailyGoal);
+  const guideSeen = usePreferencesStore((s) => s.readerGuideSeen);
+
+  useEffect(() => {
+    if (guideSeen || !RideReader) return;
+    const ready =
+      RideReader.hasConsent() &&
+      RideReader.isAccessibilityEnabled() &&
+      RideReader.isScreenCaptureActive() &&
+      RideReader.isBatteryUnrestricted();
+    if (ready) void usePreferencesStore.getState().setReaderGuideSeen();
+    else router.push('/realtime-guide');
+  }, [guideSeen]);
 
   return (
     <Screen>

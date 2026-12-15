@@ -133,6 +133,7 @@ export default function RootLayout() {
                 <Stack.Screen name="vehicles/[id]" />
                 <Stack.Screen name="rule-sets/[id]" />
                 <Stack.Screen name="realtime" />
+                <Stack.Screen name="realtime-guide" />
               </Stack.Protected>
             </Stack>
           </BlurTarget>

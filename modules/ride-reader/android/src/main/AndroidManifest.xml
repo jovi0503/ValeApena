@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
   <application>
@@ -21,6 +22,15 @@
       android:name="expo.modules.ridereader.ScreenCaptureService"
       android:exported="false"
       android:foregroundServiceType="mediaProjection" />
+
+    <service
+      android:name="expo.modules.ridereader.ReadingService"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Keeps the user-enabled ride offer reader running while the driver switches between the Uber Driver and 99 Driver apps, so the profit overlay appears when an offer arrives." />
+    </service>
 
     <activity
       android:name="expo.modules.ridereader.ScreenCaptureRequestActivity"
