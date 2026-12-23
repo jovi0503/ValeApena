@@ -15,6 +15,7 @@ import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-n
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppBackground, AppText, Button, GlassHeader, GlassTabBar } from '@/components';
+import { uploadCaptures } from '@/services/captures';
 import { syncNow } from '@/services/sync';
 import { useAuthStore } from '@/stores/auth';
 import { useConfigStore } from '@/stores/config';
@@ -70,7 +71,8 @@ export default function RootLayout() {
     const run = () =>
       syncNow()
         .then(() => load())
-        .catch((e: unknown) => console.warn(e));
+        .catch((e: unknown) => console.warn(e))
+        .finally(() => void uploadCaptures().catch((e: unknown) => console.warn(e)));
     void run().finally(() => setSyncedKey(syncKey));
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'inactive') void run();

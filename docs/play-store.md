@@ -116,6 +116,14 @@ O Supabase é prestador de serviço que guarda os dados em nome do app, e isso n
 
 Para cada tipo: "Coletado", "Não compartilhado", "Processado de forma temporária: não". Os itens de diagnóstico vêm do ML Kit. Confira a seção "Data disclosure" da documentação do ML Kit antes de enviar, porque o Google pode ter mudado a lista.
 
+**Envio de telas (só motoristas convidados).** Contas na tabela `capture_testers` veem a opção "Ajudar a melhorar o leitor". Com ela ligada, o texto lido nas telas da Uber e da 99 vai para a tabela `screen_captures` e é apagado em 30 dias. Isso entra no app da loja, então declare também:
+
+| Tipo na Play | O que é no app | Obrigatório? | Finalidade |
+|---|---|---|---|
+| Atividade no app → Outros conteúdos gerados pelo usuário | Texto das telas da Uber e da 99 (pode ter nome do passageiro e endereços) | Opcional | Desenvolvimento do app |
+
+A política de privacidade precisa citar esse envio antes de liberar qualquer conta além da sua.
+
 O destino da oferta não é a localização do aparelho. Ainda assim, declarar como "Local aproximado" é o caminho mais seguro, porque é um endereço guardado na conta.
 
 ## 4. Declaração da API de Acessibilidade

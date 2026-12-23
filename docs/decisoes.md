@@ -186,6 +186,21 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   (se algo não estiver pronto) e fica no botão "Guia passo a passo" do avaliador. Cada passo abre a tela
   certa do Android e confere sozinho quando volta: aviso, Acessibilidade, notificação, leitura, bateria,
   início automático (Xiaomi) e teste do semáforo.
+- **Envio de telas por convite** ("Ajudar a melhorar o leitor"): só aparece para contas em
+  `capture_testers` (função `can_send_captures`). Com aceite explícito, o serviço grava o texto lido
+  (OCR e árvore) em `captures.jsonl`, sem repetir a mesma tela e com no máximo uma tela a cada 3 s fora
+  das ofertas, até 10 MB. O app envia em lotes para `screen_captures` quando abre (o JS não roda em
+  segundo plano). Motorista só insere, não lê; a leitura é pela CLI (`supabase db query --remote
+  --read-only`). Linhas com mais de 30 dias são apagadas a cada envio. Desligar apaga o que ainda não
+  foi enviado. Objetivo: ter telas reais depois do aceite para detectar corrida aceita e valor final.
+  Primeiro teste (23/12, conta wmjs.contato, Uber no POCO X7 Pro): 108 telas, cerca de 31 KB em 4 min,
+  OCR e árvore. Vieram Passe para Motoristas, Ganhos, Carteira, tela inicial ("Você está
+  online/offline", "Procurando viagens", "Radar de Viagens") e 5 ofertas (4 Envios Moto, 1 Moto
+  Priority), todas recusadas ou expiradas; ainda faltam telas de corrida aceita e de valor final.
+  Achados: "Próxima viagem: +R$ X · Preço dinâmico mínimo" é aviso de preço dinâmico na tela inicial,
+  não corrida na fila, então não serve sozinho como sinal de aceite no meio de outra corrida; e cada
+  oferta gera de 10 a 15 linhas em poucos segundos, porque o ruído do OCR fura a regra de não repetir a
+  tela (limitar a uma linha por segundo durante a oferta fica para depois).
 
 Limitações conhecidas:
 

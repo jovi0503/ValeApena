@@ -66,6 +66,16 @@ class RideReaderModule : Module() {
 
     AsyncFunction("exportDumps") { DumpStore.export(context) }
 
+    Function("isCaptureUploadOn") { CaptureStore.isOn(context) }
+
+    Function("setCaptureUploadOn") { on: Boolean -> CaptureStore.setOn(context, on) }
+
+    Function("getCapturePendingBytes") { CaptureStore.pendingBytes(context).toDouble() }
+
+    AsyncFunction("takeCaptureBatch") { CaptureStore.takeBatch(context) }
+
+    Function("confirmCaptureBatch") { CaptureStore.confirmBatch(context) }
+
     Function("getAndroidSdk") { Build.VERSION.SDK_INT }
 
     Function("isScreenCaptureActive") { RideAccessibilityService.isImageReadingOn(context) }

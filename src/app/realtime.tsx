@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import {
   BatteryFull,
+  CloudUpload,
   Download,
   ListChecks,
   Lock,
@@ -17,6 +18,7 @@ import { AppText, Button, Card, ReaderDisclosure, Screen, ScreenTitle } from '@/
 import { PRIVACY_POLICY_URL } from '@/core/links';
 import { requestNotifications, useReaderStatus } from '@/hooks/useReaderStatus';
 import type { Offer } from '@/core/types';
+import { canSendCaptures, uploadCaptures } from '@/services/captures';
 import { colors, spacing } from '@/theme';
 
 const SAMPLE_OFFERS: Offer[] = [
@@ -32,9 +34,20 @@ const ANDROID_16 = 36;
 export default function RealtimeScreen() {
   const { status, refresh } = useReaderStatus(2000);
   const [sample, setSample] = useState(0);
+  const [canUpload, setCanUpload] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (!TEST_TOOLS && RideReader?.isDebugMode()) RideReader.setDebugMode(false);
+    let alive = true;
+    void canSendCaptures().then((ok) => {
+      if (!alive) return;
+      setCanUpload(ok);
+      if (!ok && RideReader?.isCaptureUploadOn()) RideReader.setCaptureUploadOn(false);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   if (!RideReader) {
@@ -116,6 +129,44 @@ export default function RealtimeScreen() {
       }
     } catch {
       Alert.alert('Não deu para exportar', 'Tente de novo.');
+    }
+  };
+
+  const toggleUpload = (on: boolean) => {
+    if (!on) {
+      reader.setCaptureUploadOn(false);
+      refresh();
+      return;
+    }
+    Alert.alert(
+      'Enviar telas para melhorar o leitor',
+      'Enquanto esta opção estiver ligada, o ValeApena envia para o servidor o texto que ele lê nas telas da Uber e da 99, inclusive durante a corrida. Esse texto pode ter o nome do passageiro e endereços de embarque e destino. Ele serve só para ajustar o leitor, só a equipe do ValeApena tem acesso e tudo é apagado em 30 dias. Você pode desligar quando quiser.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Concordo e ligar',
+          onPress: () => {
+            reader.setCaptureUploadOn(true);
+            refresh();
+          },
+        },
+      ],
+    );
+  };
+
+  const sendNow = async () => {
+    setSending(true);
+    try {
+      const sent = await uploadCaptures();
+      Alert.alert(
+        sent > 0 ? 'Telas enviadas' : 'Nada para enviar',
+        sent > 0 ? `${sent} telas enviadas. Obrigado!` : 'Ainda não há telas novas gravadas.',
+      );
+    } catch {
+      Alert.alert('Não deu para enviar', 'Confira a internet e tente de novo.');
+    } finally {
+      setSending(false);
+      refresh();
     }
   };
 
@@ -268,6 +319,44 @@ export default function RealtimeScreen() {
           />
         ) : null}
       </Card>
+
+      {canUpload ? (
+        <Card>
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <AppText variant="label">Ajudar a melhorar o leitor</AppText>
+              <AppText variant="caption" muted>
+                Envia o texto das telas da Uber e da 99 para ajustarmos a leitura das ofertas e das
+                corridas. Só para motoristas convidados.
+              </AppText>
+            </View>
+            <Switch
+              value={status.upload}
+              onValueChange={toggleUpload}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+              accessibilityLabel="Enviar telas para melhorar o leitor"
+            />
+          </View>
+          {status.upload ? (
+            <>
+              <AppText color={colors.primary}>
+                Ligado · {Math.round(status.uploadPending / 1024)} KB aguardando envio
+              </AppText>
+              <AppText variant="caption" muted>
+                O envio acontece sozinho sempre que você abre o ValeApena. No fim do dia, abra o app
+                com internet para mandar o que foi gravado.
+              </AppText>
+              <Button
+                title={sending ? 'Enviando...' : 'Enviar agora'}
+                icon={CloudUpload}
+                variant="secondary"
+                disabled={sending || status.uploadPending === 0}
+                onPress={() => void sendNow()}
+              />
+            </>
+          ) : null}
+        </Card>
+      ) : null}
 
       {TEST_TOOLS ? (
         <Card>

@@ -12,6 +12,11 @@ type RideReaderModule = {
   getDumpStats(): DumpStats;
   clearDumps(): void;
   exportDumps(): Promise<string | null>;
+  isCaptureUploadOn(): boolean;
+  setCaptureUploadOn(on: boolean): void;
+  getCapturePendingBytes(): number;
+  takeCaptureBatch(): Promise<string | null>;
+  confirmCaptureBatch(): void;
   getAndroidSdk(): number;
   isScreenCaptureActive(): boolean;
   usesScreenshot(): boolean;

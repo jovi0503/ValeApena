@@ -10,6 +10,8 @@ export type ReaderStatus = {
   imageError: string | null;
   debug: boolean;
   dumps: DumpStats;
+  upload: boolean;
+  uploadPending: number;
   battery: boolean;
   notifications: boolean;
   xiaomi: boolean;
@@ -30,6 +32,8 @@ async function readStatus(): Promise<ReaderStatus | null> {
     imageError: RideReader.getImageReadingError(),
     debug: RideReader.isDebugMode(),
     dumps: RideReader.getDumpStats(),
+    upload: RideReader.isCaptureUploadOn(),
+    uploadPending: RideReader.getCapturePendingBytes(),
     battery: RideReader.isBatteryUnrestricted(),
     notifications,
     xiaomi: RideReader.isXiaomi(),

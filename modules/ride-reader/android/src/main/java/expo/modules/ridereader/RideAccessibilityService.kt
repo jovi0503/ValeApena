@@ -297,6 +297,7 @@ class RideAccessibilityService : AccessibilityService() {
   private fun onOcrLines(pkg: String, lines: List<String>, tookMs: Long) {
     try {
       val offers = parse(pkg, lines)
+      CaptureStore.add(this, pkg, "ocr", lines, offers.size)
       if (DumpStore.isDebug(this)) Log.i(TAG, "ocr $pkg: ${tookMs}ms linhas=${lines.size} ofertas=$offers texto=$lines")
       if (DumpStore.isDebug(this) && lines.isNotEmpty()) {
         val signature = "ocr:" + lines.joinToString("\n")
@@ -434,6 +435,7 @@ class RideAccessibilityService : AccessibilityService() {
     }
 
     val offers = parse(pkg, texts)
+    CaptureStore.add(this, pkg, "tree", texts, offers.size)
     if (DumpStore.isDebug(this)) Log.i(TAG, "tela $pkg: janelas=${roots.size} nós=$total textos=${texts.size} ofertas=${offers.size} amostra=${texts.take(12)}")
     if (pkg == UBER) onScreen(offers, total)
   }
