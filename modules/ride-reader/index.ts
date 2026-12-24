@@ -48,4 +48,8 @@ export type QueuedOffer = {
   destinationText?: string;
 };
 
+export type QueuedTripEvent =
+  | { event: 'accepted'; offerId: string }
+  | { event: 'completed'; offerId: string; finalPrice: number };
+
 export const RideReader = requireOptionalNativeModule<RideReaderModule>('RideReader');

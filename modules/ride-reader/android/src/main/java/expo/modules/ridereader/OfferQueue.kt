@@ -8,8 +8,8 @@ import org.json.JSONObject
 object OfferQueue {
   private fun file(c: Context) = File(c.filesDir, "ride-reader/offers.jsonl")
 
-  fun toJson(offer: Offer, at: Long): JSONObject = JSONObject()
-    .put("id", UUID.randomUUID().toString())
+  fun toJson(offer: Offer, at: Long, id: String = UUID.randomUUID().toString()): JSONObject = JSONObject()
+    .put("id", id)
     .put("detectedAt", at)
     .put("platform", offer.platform)
     .put("price", offer.price)
@@ -21,12 +21,26 @@ object OfferQueue {
     .putOpt("destinationText", offer.destinationText)
 
   @Synchronized
-  fun add(c: Context, offers: List<Offer>) {
+  fun add(c: Context, offers: List<Pair<String, Offer>>) {
     if (offers.isEmpty()) return
+    val at = System.currentTimeMillis()
+    append(c, offers.joinToString("") { (id, o) -> toJson(o, at, id).toString() + "\n" })
+  }
+
+  @Synchronized
+  fun addEvent(c: Context, event: TripTracker.Event) {
+    val json = when (event) {
+      is TripTracker.Event.Accepted -> JSONObject().put("event", "accepted").put("offerId", event.offerId)
+      is TripTracker.Event.Completed ->
+        JSONObject().put("event", "completed").put("offerId", event.offerId).put("finalPrice", event.finalPrice)
+    }
+    append(c, json.toString() + "\n")
+  }
+
+  private fun append(c: Context, text: String) {
     val f = file(c)
     f.parentFile?.mkdirs()
-    val at = System.currentTimeMillis()
-    f.appendText(offers.joinToString("") { toJson(it, at).toString() + "\n" })
+    f.appendText(text)
   }
 
   @Synchronized

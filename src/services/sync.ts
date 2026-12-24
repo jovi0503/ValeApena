@@ -1,12 +1,12 @@
 import type { SQLiteBindValue } from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
 
-import { RideReader, type QueuedOffer } from '../../modules/ride-reader';
+import { RideReader, type QueuedOffer, type QueuedTripEvent } from '../../modules/ride-reader';
 
 import { evaluate } from '@/core/evaluate';
 import { pickRuleSet } from '@/core/rules';
 import { toVehicleCosts } from '@/db/models';
-import { insertOffer } from '@/db/offers';
+import { insertOffer, updateOffer } from '@/db/offers';
 import { listRuleSets } from '@/db/ruleSets';
 import { getDb, nowIso } from '@/db/sqlite';
 import { listVehicles } from '@/db/vehicles';
@@ -23,11 +23,19 @@ const cursorKey = (table: Table) => `sync:${table}`;
 
 export async function importAutoOffers(): Promise<void> {
   if (!RideReader) return;
-  const queued = JSON.parse(RideReader.readOffers()) as QueuedOffer[];
+  const queued = JSON.parse(RideReader.readOffers()) as (QueuedOffer | QueuedTripEvent)[];
   if (queued.length === 0) return;
   const [vehicles, ruleSets] = await Promise.all([listVehicles(), listRuleSets()]);
   const vehicle = vehicles.find((v) => v.isActive);
-  for (const { id, detectedAt, ...offer } of queued) {
+  for (const item of queued) {
+    if ('event' in item) {
+      await updateOffer(item.offerId, {
+        status: 'accepted',
+        ...(item.event === 'completed' && { finalPrice: item.finalPrice }),
+      });
+      continue;
+    }
+    const { id, detectedAt, ...offer } = item;
     const rules = pickRuleSet(ruleSets, offer.platform);
     if (!vehicle || !rules) continue;
     await insertOffer({

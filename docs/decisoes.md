@@ -201,6 +201,17 @@ próprio módulo (o manifesto dele é mesclado no do app), então não há confi
   não corrida na fila, então não serve sozinho como sinal de aceite no meio de outra corrida; e cada
   oferta gera de 10 a 15 linhas em poucos segundos, porque o ruído do OCR fura a regra de não repetir a
   tela (limitar a uma linha por segundo durante a oferta fica para depois).
+- **Corrida aceita e valor final na Uber** (`TripTracker`, 24/12/2026, a partir das 2.252 telas enviadas em
+  23/12 pelo POCO X7 Pro): a tela inicial da Uber mostra na árvore o ganho do dia logo depois de "Página
+  inicial" (`R$ 46,23`), e ele sobe exatamente o valor de cada corrida concluída, segundos depois do fim
+  (10 corridas, de R$ 0 a R$ 126,39). A oferta vira **aceita** quando, até 6 s depois de sumir, aparece
+  "Encontro com", "Indo para o local" ou "Retirando o item" (recusada volta para "Procurando viagens"); não
+  vale se a oferta chegou durante uma busca, porque recusar volta para a mesma tela. Quando o ganho do dia
+  sobe, a diferença é o **valor final**: vai para a oferta vista de 2 min a 3 h antes com o mesmo valor
+  (7 de 10 bateram nos centavos) ou, sem valor igual, para a aceita mais antiga com até 10% de diferença
+  (12,66 → 13,08). O serviço grava eventos `accepted`/`completed` na mesma fila das ofertas e o app marca a
+  oferta como aceita com o valor final ao importar. Nos dados de 23/12, 9 dos 10 ganhos acharam a oferta;
+  corridas aceitas no meio de outra só são marcadas pelo valor final. Ainda só na Uber: falta tela da 99. **Pendente de teste em celular** (só validado com as telas de 23/12 e testes unitários).
 
 Limitações conhecidas:
 

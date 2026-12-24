@@ -20,6 +20,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.Executors
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -38,6 +39,9 @@ class RideAccessibilityService : AccessibilityService() {
   private var lastShownOffers: List<Offer> = emptyList()
   private var lastShownAt = 0L
   private val savedUntil = mutableMapOf<String, Long>()
+  private val savedIds = mutableMapOf<String, String>()
+  private val trips = TripTracker()
+  private var lastShownIds: List<String> = emptyList()
   private var ocr: OcrReader? = null
   private var ocrFailedAt = 0L
   private var lastFrameSavedAt = 0L
@@ -437,7 +441,10 @@ class RideAccessibilityService : AccessibilityService() {
     val offers = parse(pkg, texts)
     CaptureStore.add(this, pkg, "tree", texts, offers.size)
     if (DumpStore.isDebug(this)) Log.i(TAG, "tela $pkg: janelas=${roots.size} nós=$total textos=${texts.size} ofertas=${offers.size} amostra=${texts.take(12)}")
-    if (pkg == UBER) onScreen(offers, total)
+    if (pkg == UBER) {
+      onScreen(offers, total)
+      onTripScreen(texts)
+    }
   }
 
   private fun parse(pkg: String, texts: List<String>): List<Offer> =
@@ -463,11 +470,13 @@ class RideAccessibilityService : AccessibilityService() {
     if (fromOcr && lastOffersKey != null && now - lastShownAt < DEDUPE_MS && (lastShownRated || !rated) &&
       offers.size == lastShownOffers.size && offers.zip(lastShownOffers).all { (a, b) -> nearlySame(a, b) }
     ) {
+      track(lastShownOffers, lastShownIds, now)
       lastShownAt = now
       return false
     }
     val keyOf: (Offer) -> String = if (fromOcr) ::ocrKey else ::offerKey
-    save(offers, now, keyOf, if (fromOcr) OCR_SAVE_DEDUPE_MS else SAVE_DEDUPE_MS)
+    val ids = save(offers, now, keyOf, if (fromOcr) OCR_SAVE_DEDUPE_MS else SAVE_DEDUPE_MS)
+    track(offers, ids, now)
     val key = offers.joinToString(";", transform = keyOf)
     if (key == lastOffersKey && now - lastShownAt < DEDUPE_MS && (lastShownRated || !rated)) {
       lastShownAt = now
@@ -477,6 +486,7 @@ class RideAccessibilityService : AccessibilityService() {
     lastOffersKey = key
     lastShownRated = rated
     lastShownOffers = offers
+    lastShownIds = ids
     lastShownAt = now
     return true
   }
@@ -489,13 +499,41 @@ class RideAccessibilityService : AccessibilityService() {
 
   private fun ocrKey(o: Offer) = "ocr|${o.platform}|${o.pickupKm}|${o.pickupMin}|${o.tripKm}|${o.tripMin}"
 
-  private fun save(offers: List<Offer>, now: Long, keyOf: (Offer) -> String, window: Long) {
+  private fun save(offers: List<Offer>, now: Long, keyOf: (Offer) -> String, window: Long): List<String> {
     savedUntil.entries.removeAll { it.value < now }
-    val fresh = offers.filter { savedUntil.putIfAbsent(keyOf(it), now + window) == null }
+    savedIds.keys.retainAll(savedUntil.keys)
+    val fresh = mutableListOf<Pair<String, Offer>>()
+    val ids = offers.map { o ->
+      val key = keyOf(o)
+      if (savedUntil.putIfAbsent(key, now + window) == null) {
+        UUID.randomUUID().toString().also {
+          savedIds[key] = it
+          fresh += it to o
+        }
+      } else {
+        savedIds[key].orEmpty()
+      }
+    }
     try {
       OfferQueue.add(this, fresh)
     } catch (t: Throwable) {
       Log.w(TAG, "salvar oferta falhou", t)
+    }
+    return ids
+  }
+
+  private fun track(offers: List<Offer>, ids: List<String>, now: Long) {
+    offers.zip(ids).forEach { (o, id) -> if (o.platform == "uber" && id.isNotEmpty()) trips.offerSeen(id, o.price, now) }
+  }
+
+  private fun onTripScreen(texts: List<String>) {
+    try {
+      trips.screen(texts, SystemClock.elapsedRealtime()).forEach { event ->
+        Log.i(TAG, "corrida: $event")
+        OfferQueue.addEvent(this, event)
+      }
+    } catch (t: Throwable) {
+      Log.w(TAG, "corrida: falha ao acompanhar", t)
     }
   }
 
